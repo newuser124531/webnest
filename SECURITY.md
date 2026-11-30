@@ -1,6 +1,6 @@
 # Security model and review status
 
-WebNest 0.3.0 RC1 is a personal-use release candidate, not a security-audited product. Its registrar uses the authorization model restored in 0.2.7. Public binary distribution remains blocked pending review. Do not rely on this build for sensitive or high-risk browsing. Active maintenance and security updates are not guaranteed.
+WebNest 0.3.0 RC1 is a personal-use release candidate, not a security-audited product. Its registrar uses the authorisation model restored in 0.2.7. Public binary distribution remains blocked pending review. Do not rely on this build for sensitive or high-risk browsing. Active maintenance and security updates are not guaranteed.
 
 ## Intended boundary
 
@@ -41,20 +41,20 @@ preview is opt-in and may disclose private page contents to the app switcher.
 ## Network and content policy
 
 Internet allows network access, including potentially local network services.
-HTTPS-only mode, cookie policy, tracking protection, popup policy and media
+HTTPS-only mode, cookie policy, tracking protection, pop-up policy and media
 preferences are requested from Gecko. Test their actual enforcement. The
 packaged link-click hook is limited to trusted clicks in the top-level document,
 provides only a URL candidate, and cannot open an external app by itself. The
-native URL-change fallback can be late. A confirmation dialog protects the
-handoff to the system browser; it does not guarantee zero external requests.
+native URL-change fallback can be late. A confirmation dialogue box protects the
+handover to the system browser; it does not guarantee zero external requests.
 Subresources, redirects, iframe activity, custom navigation mechanisms and
 Gecko vulnerabilities are not fully controlled. Optional cross-domain HTTPS
 navigation disables the click-interception hook for that app, preserves native
 navigation and displays the other hostname. It does not change Sailjail grants,
-origin protections, popup or cookie settings. Every visited website runs in
+origin protections, pop-up or cookie settings. Every visited website runs in
 the same app sandbox, so only enable the option for apps whose cross-domain
 navigation you trust. External OAuth flows may still fail; this is not a
-popup or identity-provider compatibility fix.
+pop-up or identity-provider compatibility fix.
 The app is not a VPN, network firewall or full content-blocking engine.
 The share action explicitly warns about sensitive parameters in the full URL.
 
@@ -81,13 +81,13 @@ Remaining risks and review tasks:
 - Review manager icon downloads and decoder limits, redirects, URL parsing,
   DNS rebinding/private addresses, TLS, browser media prompts, native file
   pickers and sharing. Review the community ESR153 engine's update path.
-- Verify final-uninstall cleanup and profile-retention/recovery on-device. The new cleanup validates known registration paths, requests app closure, checks locks, and retains owner files. The package scriptlet is not a fully atomic multi-app transaction.
+- Verify final-uninstall clean-up and profile-retention/recovery on-device. The new clean-up validates known registration paths, requests app closure, checks locks, and retains owner files. The package scriptlet is not a fully atomic multi-app transaction.
 
-Prefer elimination of the custom root registrar in favor of a supported OS
+Prefer elimination of the custom root registrar in favour of a supported OS
 registration/package mechanism; do not sacrifice independent sandboxes for
-rootless convenience. See docs/REGISTRATION-REDESIGN.md. The custom service remains; the earlier authorization action is restored in 0.2.7, not independently audited or proven in this build.
+rootless convenience. See docs/REGISTRATION-REDESIGN.md. The custom service remains; the earlier authorisation action is restored in 0.2.7, not independently audited or proven in this build.
 
-The included registry and mocked authorization tests exercise local, temporary filesystem operations
+The included registry and mocked authorisation tests exercise local, temporary filesystem operations
 including permissions and rollback. They do not exercise the live D-Bus service
 as root, the OS sandbox, the C++/QML runtime or device hardware. Independent
 review and device verification are release gates.
@@ -96,7 +96,7 @@ review and device verification are release gates.
 
 Please report suspected vulnerabilities privately to the repository maintainer.
 A maintainer contact or private vulnerability-reporting channel must be set up
-before public distribution. Do not post exploits, authorization tokens, cookie
+before public distribution. Do not post exploits, authorisation tokens, cookie
 values, personal URLs or personal files in public issues. Include version,
 firmware, engine version and a synthetic reproduction when possible.
 
@@ -104,21 +104,21 @@ firmware, engine version and a synthetic reproduction when possible.
 
 The opt-in is available only with at least one explicit shared-file grant. It
 sets Gecko's `browser.disable_pickers_background_tabs` to false in that app's
-profile, relaxing the guard against background pages opening picker dialogs.
+profile, relaxing the guard against background pages opening picker dialogue boxes.
 The guard is explicitly restored on restart when disabled or when all file
 grants are revoked. It adds no Sailjail permissions and does not select or upload
 a file automatically. It may nevertheless permit misleading or unexpected picker
-dialogs; cancel unexpected prompts. This workaround is not a permanent security
+dialogue boxes; cancel unexpected prompts. This workaround is not a permanent security
 fix. Verify foreground/focus handling in the upstream embedding before public
-release. No changes to root service authorization or the native isolation checks.
+release. No changes to root service authorisation or the native isolation checks.
 
-### Authorization compatibility regression (0.2.6)
+### Authorisation compatibility regression (0.2.6)
 
-On a Jolla Phone 2026, 0.2.5 returned a generic system authorization error even when adding an app after reinstall. 0.2.6 uses a separate system bus connection and explicit call signatures, with stage-specific diagnostics and bounded authorization timeout. This does not prove an authentication agent is available; no mutation may proceed without an affirmative authorization result and a rechecked caller UID. Mocked unit tests cover these checks but are not device integration tests. No new permissions or fallback are introduced.
+On a Jolla Phone 2026, 0.2.5 returned a generic system authorisation error even when adding an app after reinstall. 0.2.6 uses a separate system bus connection and explicit call signatures, with stage-specific diagnostics and bounded authorisation timeout. This does not prove an authentication agent is available; no mutation may proceed without an affirmative authorisation result and a rechecked caller UID. Mocked unit tests cover these checks but are not device integration tests. No new permissions or fallback are introduced.
 
 ### Private recovery (0.2.7)
 
-The 0.2.6 device journal establishes that the interactive authorization call was reached; it does not establish the cause of the authentication failure. To recover functionality, 0.2.7 restores the earlier non-interactive authorization policy rather than attempting fresh authentication or weakening the browser sandbox. The earlier policy was reported working in 0.2.3. Replacement of the custom root registrar or independent review of a stronger compatible authorization mechanism remains a release blocker.
+The 0.2.6 device journal establishes that the interactive authorisation call was reached; it does not establish the cause of the authentication failure. To recover functionality, 0.2.7 restores the earlier non-interactive authorisation policy rather than attempting fresh authentication or weakening the browser sandbox. The earlier policy was reported working in 0.2.3. Replacement of the custom root registrar or independent review of a stronger compatible authorisation mechanism remains a release blocker.
 
 ## Engine distribution (0.2.10)
 

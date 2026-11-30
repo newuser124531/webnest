@@ -17,11 +17,11 @@ WebNest turns HTTPS websites into separate, native-feeling Sailfish applications
 
 1. Read the [engine security warning and dependency guide](docs/DEPENDENCIES.md). Install the six compatible ESR153 runtime components from a trusted upstream source. If the upstream publisher's repository is enabled, Sailfish's normal package manager can resolve them automatically. Otherwise the six RPMs must be installed together using the manual procedure in that guide. **Harpoon alone is not a dependency repository.** Do not bypass dependency or trust checks.
 2. Install [Harpoon](https://github.com/JuhaniLehtimaeki/Harpoon/releases) for the correct Sailfish version and architecture. Its installation instructions are [here](https://github.com/JuhaniLehtimaeki/Harpoon#installing). Review any system prompt for third-party software installation.
-3. Open Harpoon, pull down **Add app**, and enter `https://github.com/newuser124531/webnest`. For a published release candidate, enable prereleases for this app and check again. Install only a release you have reviewed and trust. Draft releases will not appear.
+3. Open Harpoon, pull down **Add app**, and enter `https://github.com/newuser124531/webnest`. For a published release candidate, enable pre-releases for this app and check again. Install only a release you have reviewed and trust. Draft releases will not appear.
 4. Alternatively, download the matching `harbour-webnest-…aarch64.rpm` from [GitHub Releases](https://github.com/newuser124531/webnest/releases), open the downloaded RPM and confirm the system installation. If dependencies are missing, follow the dependency guide rather than forcing installation.
 5. Open **WebNest** from the app grid. It is the manager, not the browser itself. All normal app creation and configuration take place here; no terminal commands are required for those operations.
 
-See [the full installation guide](docs/DEPENDENCIES.md) for the six individual package names, links, versions, manual local installation and troubleshooting. [Harpoon guide](docs/HARPOON.md) covers release tracking, verification and updates. A public prerelease is not an assurance of security or maintenance; the unresolved [release gates](RELEASE-CHECKLIST.md) still apply.
+See [the full installation guide](docs/DEPENDENCIES.md) for the six individual package names, links, versions, manual local installation and troubleshooting. [Harpoon guide](docs/HARPOON.md) covers release tracking, verification and updates. A public pre-release is not an assurance of security or maintenance; the unresolved [release gates](RELEASE-CHECKLIST.md) still apply.
 
 ## Using WebNest
 
@@ -42,7 +42,7 @@ Interactive sites often need JavaScript, and many sign-in systems use another ho
 
 - Close the generated app, expand its settings in WebNest, turn on **Allow JavaScript** and **Open other websites inside this app**, and save/confirm. Keep **Block all cookies** off when you need a login.
 - Reopen the app and sign in. Check the hostname shown in the native strip whenever you visit another site. Other HTTPS sites use the same app profile and existing app-wide permissions; this is not a restricted list of trusted identity providers.
-- After authentication, you can close the app, turn cross-domain navigation off, save and reopen it. Leave it on if legitimate subsequent sign-in/refresh flows require it. Third-party cookie restrictions or popup-based authentication may still cause problems.
+- After authentication, you can close the app, turn cross-domain navigation off, save and reopen it. Leave it on if legitimate subsequent sign-in/refresh flows require it. Third-party cookie restrictions or pop-up-based authentication may still cause problems.
 
 Your login is intended to persist in this app's private browser profile, even when a full close returns the next launch to its configured homepage. WebNest does not restore the last visited page. It does not intentionally share cookies with other wrappers or the stock browser.
 
@@ -84,11 +84,11 @@ The manager provides persistent defaults. Close the selected app before saving a
 | Allow JavaScript | Off when creating a new app unless selected. Many modern sites require it. |
 | Block all cookies | Off by default; third-party cookie blocking is requested regardless. Blocking all cookies can prevent sign-in. |
 | Enhanced tracking protection | Request Gecko tracking protection; off by default and may break sites. No separate ad-blocking/filter-list engine. |
-| File picker compatibility | Off by default; requires a shared-file grant, relaxes the background-dialog safeguard. |
+| File picker compatibility | Off by default; requires a shared-file grant, relaxes the background dialogue-box safeguard. |
 
 ### Optional device permissions
 
-These are Sailjail grants for the **entire app process**, not single-file authorization or a separate sandbox per website within one wrapper. All optional permissions are off by default. Actual effective permissions depend on the OS policy, including transitive grants.
+These are Sailjail grants for the **entire app process**, not single-file authorisation or a separate sandbox per website within one wrapper. All optional permissions are off by default. Actual effective permissions depend on the OS policy, including transitive grants.
 
 | Permission | Scope |
 | --- | --- |
@@ -112,7 +112,7 @@ WebNest is a C++/Qt and Sailfish Silica/QML manager and runtime, with a small Py
 
 ![Administration path and independent runtime startup path](docs/assets/architecture.svg)
 
-The manager reads registration metadata and sends narrowly defined requests to the on-demand root registrar. The registrar validates inputs, authorizes the caller, writes fixed system metadata and delegates private storage work to the device owner. The generated runtime is an ordinary user process; it has its own profile, no explicit registrar grant and no default shared-folder access. Multiple wrappers use the same installed engine libraries, not the same cookie jar. See the [code and architecture guide](docs/CODE-GUIDE.md) for file-by-file entry points, storage paths, trust boundaries, startup, lifecycle, settings schema, tests and contribution ideas.
+The manager reads registration metadata and sends narrowly defined requests to the on-demand root registrar. The registrar validates inputs, authorises the caller, writes fixed system metadata and delegates private storage work to the device owner. The generated runtime is an ordinary user process; it has its own profile, no explicit registrar grant and no default shared-folder access. Multiple wrappers use the same installed engine libraries, not the same cookie jar. See the [code and architecture guide](docs/CODE-GUIDE.md) for file-by-file entry points, storage paths, trust boundaries, startup, lifecycle, settings schema, tests and contribution ideas.
 
 ## Security and known limitations
 
@@ -120,12 +120,12 @@ The manager reads registration metadata and sends narrowly defined requests to t
 
 **Privileged registrar:** the current service runs as root to create and remove system launchers and permission definitions. It accepts a fixed set of typed operations and checks owner UID, a locally generated capability and PolicyKit's active-owner policy; it does not accept arbitrary shell commands. However, the capability is readable by unsandboxed owner processes and the active-owner policy does not require fresh authentication. Such a process may invoke the permitted administrative operations, including destructive ones, without asking. This is a known release blocker, not evidence of an observed breach. A native OS-mediated replacement or independent security review is needed.
 
-**Browser dependency:** the community port's newest verified ARM64 package listing was 153.2.0 on 30 November 2026, while Mozilla released 153.8.0 with further fixes on 24 November. A current patched Sailfish build or documented backports and a maintenance path have not been verified. The RPM's version floor means compatible, not safe. Do not confuse a personal project or prerelease label with a security guarantee.
+**Browser dependency:** the community port's newest verified ARM64 package listing was 153.2.0 on 30 November 2026, while Mozilla released 153.8.0 with further fixes on 24 November. A current patched Sailfish build or documented backports and a maintenance path have not been verified. The RPM's version floor means compatible, not safe. Do not confuse a personal project or pre-release label with a security guarantee.
 
-**Privacy:** no WebNest account, cloud service or intentional telemetry endpoint is implemented. Sites, OS services and the engine have their own behavior; icon discovery contacts the website; metadata is locally readable outside the sandbox; profiles are not an encrypted vault. See [Privacy](PRIVACY.md), [Security](SECURITY.md) and [release checklist](RELEASE-CHECKLIST.md). Use disposable test data, not valuable accounts, when evaluating this candidate.
+**Privacy:** no WebNest account, cloud service or intentional telemetry endpoint is implemented. Sites, OS services and the engine have their own behaviour; icon discovery contacts the website; metadata is locally readable outside the sandbox; profiles are not an encrypted vault. See [Privacy](PRIVACY.md), [Security](SECURITY.md) and [release checklist](RELEASE-CHECKLIST.md). Use disposable test data, not valuable accounts, when evaluating this candidate.
 
 ## Development
 
-Start with [Code guide](docs/CODE-GUIDE.md), [Contributing](CONTRIBUTING.md), [Device tests](docs/DEVICE-TESTS.md) and [build/release instructions](START-HERE.md). The project uses an ARM64 Sailfish Docker builder, pinned in `build.sh`. Python registry/authorization/release tests and JavaScript navigation tests run locally; actual Qt/Silica/Gecko integration needs a Sailfish device. For a bug report, include OS version, architecture, WebNest/engine versions and a sanitized reproduction. Do not post credentials, cookies, capabilities or personal logs. See the [security reporting guidance](SECURITY.md).
+Start with [Code guide](docs/CODE-GUIDE.md), [Contributing](CONTRIBUTING.md), [Device tests](docs/DEVICE-TESTS.md) and [build/release instructions](START-HERE.md). The project uses an ARM64 Sailfish Docker builder, pinned in `build.sh`. Python registry/authorisation/release tests and JavaScript navigation tests run locally; actual Qt/Silica/Gecko integration needs a Sailfish device. For a bug report, include OS version, architecture, WebNest/engine versions and a sanitised reproduction. Do not post credentials, cookies, capabilities or personal logs. See the [security reporting guidance](SECURITY.md).
 
-Source is MIT licensed ([LICENSE](LICENSE)); contributions and forks are welcome. Thanks to the Sailfish/Sailjail, Silica/Qt, Mozilla, community Gecko port ([aviarus / smatkovi](https://github.com/smatkovi/gecko-dev)) and [Harpoon](https://github.com/JuhaniLehtimaeki/Harpoon) developers. Their software and any website names/icons retain their own licenses and marks. WebNest is an independent project, not endorsed by Jolla or any wrapped site.
+Source is MIT licensed ([LICENSE](LICENSE)); contributions and forks are welcome. Thanks to the Sailfish/Sailjail, Silica/Qt, Mozilla, community Gecko port ([aviarus / smatkovi](https://github.com/smatkovi/gecko-dev)) and [Harpoon](https://github.com/JuhaniLehtimaeki/Harpoon) developers. Their software and any website names/icons retain their own licences and marks. WebNest is an independent project, not endorsed by Jolla or any wrapped site.

@@ -29,10 +29,10 @@ The output contains one application RPM, matching source ZIP, metadata reports, 
 
 ## 4. Validate on device and resolve release gates
 
-Follow [Device tests](docs/DEVICE-TESTS.md) and [Release checklist](RELEASE-CHECKLIST.md). Do not test final uninstall on a phone with valuable registrations. Verify private-data retention, scoped removal, trusted engine updates, and dependency installation on a disposable stock-only device. The root registrar authorization compromise remains unresolved. No security review or clean dependency transaction is implied by passing local tests.
+Follow [Device tests](docs/DEVICE-TESTS.md) and [Release checklist](RELEASE-CHECKLIST.md). Do not test final uninstall on a phone with valuable registrations. Verify private-data retention, scoped removal, trusted engine updates, and dependency installation on a disposable stock-only device. The root registrar authorisation compromise remains unresolved. No security review or clean dependency transaction is implied by passing local tests.
 
 ## 5. GitHub Releases and Harpoon
 
-Use the [Harpoon guide](docs/HARPOON.md). The public source repository can be used for review; the candidate binary remains an opt-in testing artifact and is not approved as a stable release. A published prerelease is publicly downloadable. Attach only the intended application RPM to a suitable release; do not attach unrelated engine RPMs to the same release expecting Harpoon to resolve dependencies. Keep the RPM and source tag immutable. For users, the upstream dependency source must already be enabled or the matched RPMs installed.
+Use the [Harpoon guide](docs/HARPOON.md). The public source repository can be used for review; the candidate binary remains an opt-in testing artefact and is not approved as a stable release. A published pre-release is publicly downloadable. Attach only the intended application RPM to a suitable release; do not attach unrelated engine RPMs to the same release expecting Harpoon to resolve dependencies. Keep the RPM and source tag immutable. For users, the upstream dependency source must already be enabled or the matched RPMs installed.
 
 See [Code guide](docs/CODE-GUIDE.md) for implementation details and [Contributing](CONTRIBUTING.md) for proposed changes.

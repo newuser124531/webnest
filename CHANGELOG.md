@@ -3,7 +3,7 @@
 - Prepare the first ARM64 release candidate and publication kit.
 - Include RPM documentation and architecture metadata; stage the actual RPM,
   matching source, checksums, listing, and dependency report.
-- No browser, registrar authorization, or sandbox-policy changes from 0.2.10.
+- No browser, registrar authorisation, or sandbox-policy changes from 0.2.10.
 - Public binary release remains blocked by security and integration reviews.
 
 # Changelog
@@ -24,50 +24,50 @@
 
 ## 0.2.9 - private cross-domain navigation preview
 
-- Add an opt-in per-app **Open other websites inside this app** setting, defaulting to the existing external-browser confirmation behavior. Allow HTTPS redirects without cancelling/replaying the original links or form navigation. Show a foreign hostname above the viewport and retain the manual browser handoff.
-- Preserve the working 0.2.8 native picker integration with an observer-only frame script in cross-domain mode. No changes to the registrar authorization policy, permissions, cookie policy or private profile locations. Popup-based sign-in remains unverified.
+- Add an opt-in per-app **Open other websites inside this app** setting, defaulting to the existing external-browser confirmation behaviour. Allow HTTPS redirects without cancelling/replaying the original links or form navigation. Show a foreign hostname above the viewport and retain the manual browser handover.
+- Preserve the working 0.2.8 native picker integration with an observer-only frame script in cross-domain mode. No changes to the registrar authorisation policy, permissions, cookie policy or private profile locations. Pop-up-based sign-in remains unverified.
 - Add option validation, scope/revocation and observer migration/removal tests.
 
 ## 0.2.8 - private browser integration preview
 
 - Make the native page stack and containing page explicit for the ESR153 WebView. Observe inherited picker and link signals without replacing the native handler. Add a no-upload native picker test, available only with a shared-file grant.
-- Add frame-script handshake and counters for trusted file-input taps and native picker messages. Correct privileged URL parser initialization and send the native message before cancelling a link click.
-- Add manual system-browser handoff with confirmation, visible failure, and explicit query-stripping copy fallback. Preserve independent sandboxes, unchanged permissions and 0.2.7 registrar policy. No claims of a verified on-device picker or external browser fix.
+- Add frame-script handshake and counters for trusted file-input taps and native picker messages. Correct privileged URL parser initialisation and send the native message before cancelling a link click.
+- Add manual system-browser handover with confirmation, visible failure, and explicit query-stripping copy fallback. Preserve independent sandboxes, unchanged permissions and 0.2.7 registrar policy. No claims of a verified on-device picker or external browser fix.
 
 ## 0.2.7 - private registration recovery
 
-- Restore the 0.2.3 active-owner PolicyKit action with non-interactive flags and a ten-second authorization timeout. Keep sender UID, capability, affirmative decision and caller recheck requirements; no permissive fallback.
+- Restore the 0.2.3 active-owner PolicyKit action with non-interactive flags and a ten-second authorisation timeout. Keep sender UID, capability, affirmative decision and caller recheck requirements; no permissive fallback.
 - Retain 0.2.6 diagnostic logging and read-only refresh, 0.2.4 lifecycle changes, 0.2.5 file-picker opt-in and all existing sandbox profiles.
-- Explain the known authorization trade-off in the manager and documentation. Do not publish this binary; root registrar replacement or review is still required.
+- Explain the known authorisation trade-off in the manager and documentation. Do not publish this binary; root registrar replacement or review is still required.
 
-## 0.2.6 - authorization compatibility and diagnostics
+## 0.2.6 - authorisation compatibility and diagnostics
 
 - Use explicit system-bus calls on a separate connection and a fresh administrator-authentication action. Fail closed; no cached or implicit owner approval.
-- Report authorization failure stages and bounded D-Bus errors; attempt cancellation on timeout.
+- Report authorisation failure stages and bounded D-Bus errors; attempt cancellation on timeout.
 - Separate read-only Refresh app list from authenticated Repair registrations.
-- Add six mocked authorization tests. Device authentication agent compatibility remains unverified.
+- Add six mocked authorisation tests. Device authentication agent compatibility remains unverified.
 
 ## 0.2.5 - picker compatibility workaround
 
 - Add explicit per-app opt-in for the reported next153 background-picker regression. Requires at least one shared-file grant, and restores the browser guard on revocation or disable/restart.
-- Keep OS sandbox permissions and registrar authorization unchanged.
+- Keep OS sandbox permissions and registrar authorisation unchanged.
 - Test option validation, default denial, isolation and revocation. Actual picker operation and lifecycle/authentication still require device tests.
 
 ## 0.2.4 - private lifecycle and authentication preview
 
-- Require non-cached interactive owner authorization for manager mutations through a new PolicyKit action; do not authorize merely because an owner session is active. Actual authentication agent compatibility remains to be tested.
-- Refresh existing closed registrations during the already-authorized RPM installation, rather than silently requesting privilege whenever the manager opens.
+- Require non-cached interactive owner authorisation for manager mutations through a new PolicyKit action; do not authorise merely because an owner session is active. Actual authentication agent compatibility remains to be tested.
+- Refresh existing closed registrations during the already-authorised RPM installation, rather than silently requesting privilege whenever the manager opens.
 - For removal, use a root-owned per-app close request, wait for the matching process to exit, and check its private session lock through an unprivileged worker. Refuse deletion on timeout; no forced kill or new runtime IPC grant.
-- Add scoped final RPM-uninstall cleanup, preserving owner browsing data and skipping cleanup during upgrades. Device uninstall remains untested and crash recovery is incomplete.
+- Add scoped final RPM-uninstall clean-up, preserving owner browsing data and skipping clean-up during upgrades. Device uninstall remains untested and crash recovery is incomplete.
 - Add seven lifecycle tests (34 total). Native per-app launcher-grid removal and elimination of the root registrar remain outstanding.
 
 ## 0.2.3 - private development preview
 
 - Add per-app cover modes: private icon/name (default), native window preview (device-dependent), minimal name/domain.
 - Add explicit opt-in MediaIndexing permission for native picker testing; photo/file upload fix not yet verified.
-- Migrate trusted normalized app icons into the corresponding runtime payload for the private cover.
+- Migrate trusted normalised app icons into the corresponding runtime payload for the private cover.
 - Add registry tests for scoped permission changes and cover icon refresh/removal.
-- Keep registrar and authorization policy unchanged; registration redesign, native launcher removal and graceful stop-before-remove remain release blockers.
+- Keep registrar and authorisation policy unchanged; registration redesign, native launcher removal and graceful stop-before-remove remain release blockers.
 
 # 0.2.2 packaging release 2 (startup hotfix)
 
@@ -105,7 +105,7 @@ introduced in the registrar or manager. Actual site favicon/manifest discovery
 will be a separate increment. Existing registered IDs and site records remain
 unchanged, and the migration only replaces the expected legacy launcher format.
 
-The D-Bus registration service, polkit authorization, native preflight, and
+The D-Bus registration service, polkit authorisation, native preflight, and
 Sailjail permission profiles are unchanged. Existing private browsing profiles
 are not migrated or erased. Profile storage remains cache-backed. As in 0.1.1,
 this remains a development preview, not an audited security release.
@@ -135,12 +135,12 @@ Sailfish QML/launcher behaviour and RPM installation require device testing.
 - Device-aware notch inset and landscape avoidance; optional Gecko-native toolbar
   auto-hide while keeping a fixed viewport during scroll gestures.
 - Same-origin HTTPS icon discovery in the manager, bounded raster decoding and
-  fixed-size RGBA handoff; versioned launcher icons and monogram fallback.
+  fixed-size RGBA handover; versioned launcher icons and monogram fallback.
 - Expandable app settings, rename, icon refresh/reset, JavaScript, all-cookie
   blocking, optional tracking protection, notch and navigation preferences.
 - Session-locked private-data migration, clear-data and remove/erase actions,
   with all home operations performed as defaultuser.
-- Copy sanitized link, desktop/mobile request, retry and diagnostics menu.
+- Copy sanitised link, desktop/mobile request, retry and diagnostics menu.
 - Preserve runtime permissions; manager Internet and four scoped registrar
   methods added. Device build, migration and privacy enforcement remain untested.
 

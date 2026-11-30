@@ -2,7 +2,7 @@
 
 [User guide](../README.md) · [Security](../SECURITY.md) · [Contributing](../CONTRIBUTING.md)
 
-This guide describes the 0.3.0 RC1 source, not a proposed redesign. No behavior is changed by this documentation update. Start with the diagram, then follow the entry points below. WebNest is native C++/Qt, QML/Silica, Python and a small JavaScript bridge, not a Python web browser or a shared multi-tab application.
+This guide describes the 0.3.0 RC1 source, not a proposed redesign. No behaviour is changed by this documentation update. Start with the diagram, then follow the entry points below. WebNest is native C++/Qt, QML/Silica, Python and a small JavaScript bridge, not a Python web browser or a shared multi-tab application.
 
 ![Administration and runtime architecture](assets/architecture.svg)
 
@@ -22,10 +22,10 @@ This guide describes the 0.3.0 RC1 source, not a proposed redesign. No behavior 
 | [`permissions/`](../permissions/) | Manager-only registry/service grants and minimal Gecko resource profile. Sailjail adds its own platform policy. |
 | [`harbour-webnest.desktop`](../harbour-webnest.desktop) | Manager launcher and Sailjail identity. |
 | [`harbour-webnest.pro`](../harbour-webnest.pro), [`rpm/harbour-webnest.spec`](../rpm/harbour-webnest.spec), [`build.sh`](../build.sh) | Native build, installed file layout, dependencies, post-install / pre-uninstall lifecycle, pinned container. |
-| [`tools/build_openrepos.py`](../tools/build_openrepos.py) | Historical filename; now also stages GitHub/Harpoon release artifacts. Does not publish or install. |
+| [`tools/build_openrepos.py`](../tools/build_openrepos.py) | Historical filename; now also stages GitHub/Harpoon release artefacts. Does not publish or install. |
 | [`tools/assemble_bundle.py`](../tools/assemble_bundle.py) | Optional local six-engine-RPM + WebNest kit; header and approved-hash validation, no engine download. |
 | [`RELEASE-FILES.txt`](../RELEASE-FILES.txt) | Explicit staging allowlist. Add new public source/docs here or they will not enter the staged archive. |
-| [`tests/`](../tests/) | Python registry, authorization, bundle, staging tests and JS navigation tests. See section 8. |
+| [`tests/`](../tests/) | Python registry, authorisation, bundle, staging tests and JS navigation tests. See section 8. |
 
 ## 2. Trust boundaries
 
@@ -63,8 +63,8 @@ sequenceDiagram
 ```
 
 1. `Manager.qml` collects settings. `Manager::add()` trims input and falls back to the hostname for an empty name. `Manager::call()` sends the capability and typed arguments asynchronously on the system bus. `Manager::apps()` reads registration JSON for the list; ordinary **Refresh app list** is not privileged.
-2. The service is `org.webnest.Registrar1`, object `/org/webnest/Registrar1`. Its D-Bus activation file launches Python in isolated mode as root. `authorize()` checks the caller UID, capability and affirmative PolicyKit result, then rechecks UID. `perform()` serializes registry operations. Denial/timeout must not mutate state.
-3. `Registry.create()` generates `W` plus twenty lowercase hexadecimal characters, validates metadata, writes the copied executable, QML, site record, icon, permission profile and registry entry, and publishes the desktop launcher only after preparation. Atomic individual writes and rollback are useful but not equivalent to an atomic multi-file transaction. `run_owner_worker()` delegates owner-side tasks. `Registry.refresh()`/`upgrade_installed()` regenerate installed payloads without replacing existing IDs or profiles, skipping active wrappers.
+2. The service is `org.webnest.Registrar1`, object `/org/webnest/Registrar1`. Its D-Bus activation file launches Python in isolated mode as root. `authorize()` checks the caller UID, capability and affirmative PolicyKit result, then rechecks UID. `perform()` serialises registry operations. Denial/timeout must not mutate state.
+3. `Registry.create()` generates `W` plus twenty lower-case hexadecimal characters, validates metadata, writes the copied executable, QML, site record, icon, permission profile and registry entry, and publishes the desktop launcher only after preparation. Atomic individual writes and rollback are useful but not equivalent to an atomic multi-file transaction. `run_owner_worker()` delegates owner-side tasks. `Registry.refresh()`/`upgrade_installed()` regenerate installed payloads without replacing existing IDs or profiles, skipping active wrappers.
 4. Icon discovery runs only in the manager, outside the root service. The registrar accepts bounded raw pixels and encodes the icon locally; failed discovery leaves the deterministic monogram. Avoid introducing remote HTML execution or decoding under root.
 
 ### Registrar methods
@@ -83,15 +83,15 @@ Do not accept free-form commands, filesystem paths, shell fragments or permissio
 
 ## 4. Generated application startup
 
-Follow `main()` in `src/main.cpp`. The executable and `QCoreApplication` identity distinguish the manager from a generated runtime. The program rejects unexpected organization/application names or app-data paths. The runtime reads its root-owned `site.json`, checks close requests, checks `jailSanity()` (NoNewPrivs and seccomp), obtains its private session lock, reads its fixture manifest, runs synthetic access probes and prepares persistent profile storage. The resulting `siteReady` and failure information are passed to QML. `Runtime.qml` selects `Browser.qml` only when the checks pass; otherwise it displays the native failure page without importing the Gecko view.
+Follow `main()` in `src/main.cpp`. The executable and `QCoreApplication` identity distinguish the manager from a generated runtime. The program rejects unexpected organisation/application names or app-data paths. The runtime reads its root-owned `site.json`, checks close requests, checks `jailSanity()` (NoNewPrivs and seccomp), obtains its private session lock, reads its fixture manifest, runs synthetic access probes and prepares persistent profile storage. The resulting `siteReady` and failure information are passed to QML. `Runtime.qml` selects `Browser.qml` only when the checks pass; otherwise it displays the native failure page without importing the Gecko view.
 
-`Browser.qml` imports `SailfishNext153.WebView 1.0` and `SailfishNext153.WebEngine 1.0`. It keeps a single WebView and reserves actual viewport space for visible native controls, cutouts and the foreign-host strip. `Runtime.qml` exposes the native page stack so WebView picker dialogs can open; `findNativeStack()` retrieves it. The app opens its configured homepage each launch, rather than restoring its last URL. Gecko retains profile state separately.
+`Browser.qml` imports `SailfishNext153.WebView 1.0` and `SailfishNext153.WebEngine 1.0`. It keeps a single WebView and reserves actual viewport space for visible native controls, cutouts and the foreign-host strip. `Runtime.qml` exposes the native page stack so WebView picker dialogue boxes can open; `findNativeStack()` retrieves it. The app opens its configured homepage each launch, rather than restoring its last URL. Gecko retains profile state separately.
 
 For external links, read `BrowserActions::sameSite()`, `canNavigateInside()`, `httpsHostLabel()`, and `Browser.qml`'s `confirmExternal()`, `checkNavigation()`, `dispatchExternal()` and `returnToSite()`. Restricted mode uses the frame bridge plus native navigation fallback; the fallback can arrive after a request begins. Cross-domain mode lets native HTTPS navigation proceed, including sign-in redirects. The link hook is not a firewall or a replacement for origin checks. `Qt.openUrlExternally` sends the user-confirmed destination to the system dispatcher. Sharing uses a lazy-loaded `Sailfish.Share` action; failures should not prevent browsing.
 
 ## 5. Files and persistent state
 
-`<ID>` denotes a generated W-prefixed ID, not the app's display name. `<id-lower>` is its lowercase spelling (the executable and launcher use lowercase). Check `Registry.paths()` and `main.cpp` for the exact canonical paths; do not derive them from a website name or URL.
+`<ID>` denotes a generated W-prefixed ID, not the app's display name. `<id-lower>` is its lower-case spelling (the executable and launcher use lower-case). Check `Registry.paths()` and `main.cpp` for the exact canonical paths; do not derive them from a website name or URL.
 
 | Location | Purpose |
 | --- | --- |
@@ -103,7 +103,7 @@ For external links, read `BrowserActions::sameSite()`, `canNavigateInside()`, `h
 | `/etc/sailjail/permissions/harbour-webnest-<id-lower>.profile` | Minimal app-specific Gecko resource grants and optional transfer-engine additions. |
 | `~/.local/share/org.webnest/<ID>/` | Private app data; persistent browser profile below `engine-cache/org.webnest/<ID>/.mozilla`. |
 | `~/.config/org.webnest/<ID>/`, `~/.cache/org.webnest/<ID>/` | Private settings, cache locations, session/fixture bookkeeping. |
-| `/usr/share/harbour-webnest/registrar-key` | Per-device management capability; initialized at installation. Not a source file, password or cryptographic guarantee. Never publish it. |
+| `/usr/share/harbour-webnest/registrar-key` | Per-device management capability; initialised at installation. Not a source file, password or cryptographic guarantee. Never publish it. |
 
 The registry schema version in `tools/webnestctl` is distinct from the RPM version. Profile migration moves an old cache-based profile into persistent private data; `migrate_private()` checks for conflicting paths and refuses unsafe migration. Test on disposable profiles. Root registry operations and owner file operations are deliberately separated; never use broad recursive operations on an arbitrary home path.
 
@@ -111,7 +111,7 @@ The registry schema version in `tools/webnestctl` is distinct from the RPM versi
 
 The schema is anchored in `OPTIONS_DEFAULTS`, `OPTIONAL_PERMISSIONS`, `FILE_GRANTS`, `validate_options()`, `parse_options()` and `permissions_for()` in `tools/webnestctl`. Defaults: optional device grants false, `frameRate=-1` (display-driven), `pageZoom=textZoom=100`, `coverMode="private"`, `pickerCompatibility=false`, `allowExternalNavigation=false`. Core name/URL/JS/cookie/tracking/notch/immersive fields are validated separately. The configuration options JSON is bounded and must contain exactly the accepted option keys for a complete update.
 
-When adding a setting, update the validation/defaults and compatibility migration first, then the QML manager's options object, C++ runtime context, and QML consumption; test serialization, default, scope, rejection of invalid values and revocation. For a permission, also review the actual Sailjail grant and any transitive access, fixture expectations, descriptions, and opt-in confirmation. Preserve the minimal runtime profile; importing the entire stock `WebView.permission` would broaden access. Settings changes apply on relaunch. A browser preference is a request to Gecko, not an OS permission.
+When adding a setting, update the validation/defaults and compatibility migration first, then the QML manager's options object, C++ runtime context, and QML consumption; test serialisation, default, scope, rejection of invalid values and revocation. For a permission, also review the actual Sailjail grant and any transitive access, fixture expectations, descriptions, and opt-in confirmation. Preserve the minimal runtime profile; importing the entire stock `WebView.permission` would broaden access. Settings changes apply on relaunch. A browser preference is a request to Gecko, not an OS permission.
 
 ## 7. Lifecycle and package management
 
@@ -136,15 +136,15 @@ sh -n build.sh
 | `test_authorization.py` | Mocked bus, UID/capability and affirmative PolicyKit decision, denial/timeout/recheck. |
 | `test_bundle.py` | Local kit validation, complete package set, approved hashes, version, architecture and traversal rejection. |
 | `test_release_stage.py` | Project URL, RPM metadata, requirements and allowlisted source snapshot. |
-| `test_external_links.js` | JavaScript interception behavior with a simulated page context. |
+| `test_external_links.js` | JavaScript interception behaviour with a simulated page context. |
 
-On macOS, test fixture paths must start from a canonical temporary root (`Path(self.tmp.name).resolve()`) because `/var` can resolve through `/private/var`. Fix the test setup, not production symlink protection. Validate QML syntax with a Qt 5 parser, compile using `sh build.sh` with Docker running, and test against Sailfish's actual Qt 5.6/Silica/Gecko modules. Local tests do not prove live D-Bus authorization, OS sandbox behavior, compositor behavior or hardware permissions. See [device test plan](DEVICE-TESTS.md).
+On macOS, test fixture paths must start from a canonical temporary root (`Path(self.tmp.name).resolve()`) because `/var` can resolve through `/private/var`. Fix the test setup, not production symlink protection. Validate QML syntax with a Qt 5 parser, compile using `sh build.sh` with Docker running, and test against Sailfish's actual Qt 5.6/Silica/Gecko modules. Local tests do not prove live D-Bus authorisation, OS sandbox behaviour, compositor behaviour or hardware permissions. See [device test plan](DEVICE-TESTS.md).
 
 ## 9. Where contributions would help most
 
 - Replace or independently review the root registrar without sacrificing per-app Sailjail identities; native launcher-grid removal is a related problem. See [redesign notes](REGISTRATION-REDESIGN.md).
 - Coordinate with the ESR153 upstream maintainers on security fixes, matched packages and updates; test dependency resolution on a stock-only ARM64 device.
-- Review effective inter-app IPC, shared services, permissions, foreground picker handling, OAuth flows, external dispatch, media capture and downloads. Preserve fail-closed behavior and use disposable fixtures.
+- Review effective inter-app IPC, shared services, permissions, foreground picker handling, OAuth flows, external dispatch, media capture and downloads. Preserve fail-closed behaviour and use disposable fixtures.
 - Simplify synthetic startup checks and lifecycle recovery; improve code structure and test coverage without assuming tests are a security audit.
 
-The maintainer uses the app personally but does not promise ongoing support. Forks, architectural replacements and independently maintained derivatives are encouraged under the MIT license.
+The maintainer uses the app personally but does not promise ongoing support. Forks, architectural replacements and independently maintained derivatives are encouraged under the MIT licence.

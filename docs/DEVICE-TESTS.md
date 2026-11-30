@@ -8,7 +8,7 @@ valuable registrations. Use only synthetic files and disposable web apps for tes
 
 1. Close all WebNest apps. Install 0.3.0 as an upgrade. Open the manager and
    verify IDs, icons, settings and existing login sessions survive. Refresh app
-   list needs no authorization; use Repair registrations only when required.
+   list needs no authorisation; use Repair registrations only when required.
 2. Create a disposable HTTPS web app. Verify native launcher, homepage on cold
    launch, independent persistent cookies, icons, orientation, keyboard and
    viewport. Confirm no diagnostic picker, debug counters or Wake menu item.
@@ -28,7 +28,7 @@ valuable registrations. Use only synthetic files and disposable web apps for tes
   working configuration. Use a file grant only as needed; compare the opt-in
   compatibility setting off/on and revoke after testing if unnecessary.
 - Verify the guard is restored when all file grants or the compatibility option
-  are revoked. Test media indexing scope and unexpected picker dialogs. The
+  are revoked. Test media indexing scope and unexpected picker dialogue boxes. The
   removed debug picker is not required for ordinary file selection.
 - Test a synthetic file download with Downloads on/off and after revocation;
   verify no automatic execution. Test camera and microphone separately, with
@@ -38,7 +38,7 @@ valuable registrations. Use only synthetic files and disposable web apps for tes
   with query/fragment; copy strips these, full sharing warns about disclosure.
 - Verify startup checks and denied file access across distinct apps; confirm
   runtime cannot invoke registrar. Test live D-Bus and network/IPC scope
-  independently. Never disclose the authorization capability in logs.
+  independently. Never disclose the authorisation capability in logs.
 
 ## Lifecycle and dependency release gates
 
@@ -47,7 +47,7 @@ valuable registrations. Use only synthetic files and disposable web apps for tes
   if closure fails, removal must be refused rather than delete a live profile.
 - Test final package removal only with disposable profiles after recovery and
   backup planning. Check launchers, profiles, records, owner data and reinstall.
-  Upgrade must not run final-uninstall cleanup.
+  Upgrade must not run final-uninstall clean-up.
 - On a clean supported test environment install WebNest with no next153 packages
   preinstalled, using the intended trusted repository or approved complete kit.
   Confirm all six resolve, native picker opens, stock browser is unchanged,

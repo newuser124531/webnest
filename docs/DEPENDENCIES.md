@@ -37,7 +37,7 @@ Use a **matched** aarch64 set from the upstream maintainer, not arbitrary packag
 | `embedlite-components-qt5-next153` | 2.0.0 | EmbedLite integration components | [EmbedLite](https://openrepos.net/content/aviarus/embedlite-components-next153) |
 | `sailfish-components-webview-qt5-next153` | 1.7.0 | Sailfish WebView and engine QML integration | [WebView](https://openrepos.net/content/aviarus/sailfish-components-webview-next153) |
 | `sailfish-components-webview-qt5-next153-pickers` | 1.7.0 | Native file/media picker integration | [Pickers](https://openrepos.net/node/12531) |
-| `sailfish-components-webview-qt5-next153-popups` | 1.7.0 | Native browser dialog/popup integration | [Popups](https://openrepos.net/node/12530) |
+| `sailfish-components-webview-qt5-next153-popups` | 1.7.0 | Native browser dialogue box/pop-up integration | [Popups](https://openrepos.net/node/12530) |
 
 For reference, the [GitHub asset list](https://github.com/smatkovi/gecko-dev/releases/expanded_assets/esr153-alpha1) lists the following exact historical filenames (22 August 2026). The six names are supplied for identification and reproducibility, not as the current secure set:
 
@@ -74,7 +74,7 @@ The RPM specification [lists these requirements](../rpm/harbour-webnest.spec). T
 | `python3-base` | Registrar and registry worker interpreter |
 | `python3-dbus` | System D-Bus service bindings |
 | `python3-gobject` | GLib event loop integration |
-| `polkit` | Caller authorization |
+| `polkit` | Caller authorisation |
 
 Normally there is nothing to do manually. If an experienced user needs to install these separately from the enabled official repositories:
 
@@ -86,7 +86,7 @@ Use the solver's actual error to identify missing packages rather than installin
 
 ## 4. Install WebNest itself
 
-**Via Harpoon:** follow the [Harpoon installation guide](HARPOON.md), add `https://github.com/newuser124531/webnest`, enable prereleases if intentionally tracking an RC and select the correct published ARM64 build. If you see No builds, check that a published release contains a real `harbour-webnest-…aarch64.rpm` asset and that prereleases are enabled. Drafts and source ZIPs are not builds. Harpoon downloads the app RPM; it does not make unrelated GitHub assets into a dependency repository.
+**Via Harpoon:** follow the [Harpoon installation guide](HARPOON.md), add `https://github.com/newuser124531/webnest`, enable pre-releases if intentionally tracking an RC and select the correct published ARM64 build. If you see No builds, check that a published release contains a real `harbour-webnest-…aarch64.rpm` asset and that pre-releases are enabled. Drafts and source ZIPs are not builds. Harpoon downloads the app RPM; it does not make unrelated GitHub assets into a dependency repository.
 
 **Direct local installation:** download the main WebNest RPM (not source ZIP, `debuginfo` or `debugsource`) from [WebNest Releases](https://github.com/newuser124531/webnest/releases). Open the download and approve the OS installer after reviewing provenance. Alternatively, place the one intended WebNest RPM in a separate `Downloads/webnest-app/` directory and run:
 
@@ -110,15 +110,15 @@ rpm -q harbour-webnest xulrunner-qt5-next153 qtmozembed-qt5-next153 embedlite-co
 | --- | --- |
 | Missing `-next153` dependency | Is the trusted upstream repo enabled/available, or was the full local engine set installed? Stock packages do not satisfy these names. |
 | Wrong architecture or conflicts | Match aarch64 and one coherent release; do not force or downgrade. |
-| App shows security check failure | Close wrapper, use Repair registrations, reopen; report a sanitized error if persistent. Never disable the sandbox. |
+| App shows security check failure | Close wrapper, use Repair registrations, reopen; report a sanitised error if persistent. Never disable the sandbox. |
 | Native picker not opening | Check pickers package, JavaScript, relevant folder grant and optionally Media library index / File picker compatibility. |
-| No Harpoon builds | Published release asset, prerelease opt-in, architecture, package version; see Harpoon guide. |
+| No Harpoon builds | Published release asset, pre-release opt-in, architecture, package version; see Harpoon guide. |
 
 ## 6. Security, updates and redistribution
 
 Checked 30 November 2026: the latest verified OpenRepos ARM64 engine listing was 153.2.0-12 (27 August), whereas [Mozilla ESR 153.8.0](https://www.firefox.com/en-US/firefox/153.8.0/releasenotes/) (24 November) contains additional security fixes. A matching patched Sailfish release or documented backports were not verified. Read the [Mozilla security advisories](https://www.mozilla.org/en-US/security/known-vulnerabilities/firefox-esr/) and the port's release notes. **Compatibility floors are not minimum safe versions.** Keep the engine updated through a trusted maintainer; if security updates are unavailable, do not rely on it for sensitive activity. WebNest has no updater for Gecko and no commitment to active maintenance.
 
-Upstream: [Gecko port](https://github.com/smatkovi/gecko-dev), [EmbedLite components](https://github.com/smatkovi/embedlite-components), [browser UI](https://github.com/smatkovi/sailfish-browser), [Sailfish packaging](https://docs.sailfishos.org/Develop/Apps/Packaging/). No engine binaries are redistributed here. The components have independent license/source obligations; do not republish them without verifying rights, provenance, corresponding source, and a maintained update route.
+Upstream: [Gecko port](https://github.com/smatkovi/gecko-dev), [EmbedLite components](https://github.com/smatkovi/embedlite-components), [browser UI](https://github.com/smatkovi/sailfish-browser), [Sailfish packaging](https://docs.sailfishos.org/Develop/Apps/Packaging/). No engine binaries are redistributed here. The components have independent licence/source obligations; do not republish them without verifying rights, provenance, corresponding source, and a maintained update route.
 
 ### Maintainer-only bundle tool
 

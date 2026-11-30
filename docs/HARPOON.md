@@ -12,10 +12,10 @@ Harpoon reads RPM assets attached to developer releases and installs via Sailfis
 
 1. Install or make available the six Gecko runtime packages using [Dependencies](DEPENDENCIES.md). The stock browser is insufficient. You can use the upstream repository or a reviewed matching local set.
 2. Open Harpoon, pull down **Add app** and paste `https://github.com/newuser124531/webnest` (not the `.git` clone URL or source ZIP).
-3. Open WebNest's Harpoon entry, enable prereleases if you intentionally want the RC, and check now. Select the appropriate published `harbour-webnest` ARM64 RPM. A draft release will not appear. Review notes and confirm installation. No build or commit is necessary for ordinary users.
+3. Open WebNest's Harpoon entry, enable pre-releases if you intentionally want the RC, and check now. Select the appropriate published `harbour-webnest` ARM64 RPM. A draft release will not appear. Review notes and confirm installation. No build or commit is necessary for ordinary users.
 4. Open WebNest from the launcher. [User instructions](../README.md#using-webnest) explain creating, configuring and removing wrappers.
 
-If Harpoon reports **No builds**, verify that the release is published, has the actual `.aarch64.rpm` asset, prereleases are enabled, and your architecture/version matches. If it reports missing dependencies, enable a trusted repository or install the reviewed upstream RPM set; adding an arbitrary upstream release URL to Harpoon does not install its six different packages as a dependency transaction.
+If Harpoon reports **No builds**, verify that the release is published, has the actual `.aarch64.rpm` asset, pre-releases are enabled, and your architecture/version matches. If it reports missing dependencies, enable a trusted repository or install the reviewed upstream RPM set; adding an arbitrary upstream release URL to Harpoon does not install its six different packages as a dependency transaction.
 
 ## Updates
 
@@ -23,4 +23,4 @@ Harpoon can track an existing installation and check for later published version
 
 ## For developers / maintainers
 
-Follow [START-HERE](../START-HERE.md) to build, stage and verify source and RPM. Draft a release on GitHub, select the matching immutable tag, add the notes and one `harbour-webnest-<version>-<release>.aarch64.rpm` asset. Use a new tag and an increased RPM version/release for a new build. Do not publish debug/source RPMs as installable assets or mix unrelated engine packages in the application release. Mark candidate releases as prereleases; keep drafts until security and dependency review is complete. Harpoon's [developer instructions](https://github.com/JuhaniLehtimaeki/Harpoon#for-sailfish-os-app-developers) explain naming, QR links, prereleases and optional build provenance. This project's local staging does not attest or sign the build. See the [release checklist](../RELEASE-CHECKLIST.md).
+Follow [START-HERE](../START-HERE.md) to build, stage and verify source and RPM. Draft a release on GitHub, select the matching immutable tag, add the notes and one `harbour-webnest-<version>-<release>.aarch64.rpm` asset. Use a new tag and an increased RPM version/release for a new build. Do not publish debug/source RPMs as installable assets or mix unrelated engine packages in the application release. Mark candidate releases as pre-releases; keep drafts until security and dependency review is complete. Harpoon's [developer instructions](https://github.com/JuhaniLehtimaeki/Harpoon#for-sailfish-os-app-developers) explain naming, QR links, pre-releases and optional build provenance. This project's local staging does not attest or sign the build. See the [release checklist](../RELEASE-CHECKLIST.md).

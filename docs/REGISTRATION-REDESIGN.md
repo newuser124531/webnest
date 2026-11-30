@@ -2,7 +2,7 @@
 
 WebNest's current on-demand root D-Bus service is an implementation choice,
 not the source of sandbox isolation. Sailjail enforces the runtime's declared
-identity and permissions. The 0.2.4-0.2.6 interactive PolicyKit authorization failed on the original phone. 0.2.7 restores the 0.2.3 active-owner authorization as a private recovery measure only. An owner-readable capability is not strong authentication. Eliminating or independently hardening the service remains a release blocker.
+identity and permissions. The 0.2.4-0.2.6 interactive PolicyKit authorisation failed on the original phone. 0.2.7 restores the 0.2.3 active-owner authorisation as a private recovery measure only. An owner-readable capability is not strong authentication. Eliminating or independently hardening the service remains a release blocker.
 
 ## Preferred route: OS-supported registration without a custom root service
 
@@ -16,15 +16,15 @@ shortcut to the system browser or an unsandboxed runtime as a substitute.
 
 If this cannot be achieved, investigate individual minimal packages installed
 and removed through Sailfish's existing PackageKit/launcher infrastructure,
-with OS authorization. Each package would own its launcher and fixed profile;
+with OS authorisation. Each package would own its launcher and fixed profile;
 the common browser runtime would remain a dependency. Verify whether supported
 package creation/installation can occur without a custom elevated service or
 an excessively broad manager grant. This design is not yet implemented or
 validated. Do not modify the system launcher or grant arbitrary package
 installation rights merely to implement a convenient UI.
 
-If neither route meets the requirements, minimize and independently audit any
-remaining registrar. Require appropriately scoped OS-mediated authorization
+If neither route meets the requirements, minimise and independently audit any
+remaining registrar. Require appropriately scoped OS-mediated authorisation
 for mutations, rather than trusting an owner-readable capability or merely an
 active owner session. Keep generated web runtimes unable to invoke it.
 
@@ -49,7 +49,7 @@ active owner session. Keep generated web runtimes unable to invoke it.
 Sailjaild's application registry watches system application directories; the
 stock browser's user-home Type=Link shortcut is not an independently registered
 Sailjail application. A user-level descriptor supplied directly to sailjail is
-not sufficient evidence that Lipstick will recognize it and preserve its
+not sufficient evidence that Lipstick will recognise it and preserve its
 identity. Native application removal uses a package ownership lookup; see
 https://forum.sailfishos.org/t/4-0-1-45-bash-regression-request-to-include-it-as-standard-again/4659 .
 
@@ -63,7 +63,7 @@ on-device dynamic RPM creation/installation is currently supported.
 
 The interim close protocol uses one root-owned marker under the selected app's
 system directory, plus process-exit and unprivileged session-lock checks; no
-new D-Bus grants to peer runtimes. Package removal attempts scoped cleanup and
+new D-Bus grants to peer runtimes. Package removal attempts scoped clean-up and
 retains owner profiles. Native launcher X and root-service elimination remain
 release blockers. These mechanisms require testing on the target device.
 

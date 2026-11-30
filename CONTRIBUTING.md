@@ -1,6 +1,6 @@
 # Contributing
 
-This is a personal-use project with no promised maintenance schedule. Improvements, forks and replacement implementations are welcome under the MIT license. Start with the [code guide](docs/CODE-GUIDE.md) for entry points, trust boundaries, storage and lifecycle.
+This is a personal-use project with no promised maintenance schedule. Improvements, forks and replacement implementations are welcome under the MIT licence. Start with the [code guide](docs/CODE-GUIDE.md) for entry points, trust boundaries, storage and lifecycle.
 
 Please keep changes narrow, reproducible and compatible with the supported
 Sailfish/Gecko versions. Use a disposable web app and synthetic test data.

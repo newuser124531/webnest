@@ -44,15 +44,15 @@ share destination. Copy-link strips query and fragment. Review sensitive links.
 File and hardware permissions are off by default. Enabling shared directories
 allows the entire app process to access the granted directories; enabling
 camera/microphone may allow capture, subject to Gecko and system permission
-behavior. Downloads also expose shared transfer data. Sites may transmit any
+behaviour. Downloads also expose shared transfer data. Sites may transmit any
 data the user uploads or lets them capture. Revoking access on relaunch cannot
 undo a previous disclosure. Review grants individually and enable only what is
 needed. The separate, optional MediaIndexing grant exposes indexed file names
 and metadata, potentially outside the selected folders. It is off by default.
 Location and contacts are not requested by WebNest. The file-picker
 compatibility option is off by default and only available with a shared-file grant.
-It relaxes Gecko's background-dialog restriction, not filesystem permissions.
-Unexpected picker dialogs should be cancelled; only select files you intend to share.
+It relaxes Gecko's background dialogue-box restriction, not filesystem permissions.
+Unexpected picker dialogue boxes should be cancelled; only select files you intend to share.
 
 The default multitasking cover displays the app icon and name, not the page.
 The optional native window preview may reveal the current page, including
@@ -67,10 +67,10 @@ shared transfer records, and data already disclosed to websites or other apps
 are not guaranteed to be deleted. Removal requests cooperative closure and refuses to delete an active profile. Clearing browsing data still requires the app to be closed. Final RPM removal attempts to remove registered system files and retains private user data. This path is not yet tested on-device; retained IDs are not automatically restored by reinstalling. No guarantee of secure overwriting
 of storage blocks, snapshots or external backups is made.
 
-Privacy controls and permission behavior are subject to on-device verification;
+Privacy controls and permission behaviour are subject to on-device verification;
 see SECURITY.md for current limits and unresolved issues.
 
-## Administration authorization (0.3.0 RC1)
+## Administration authorisation (0.3.0 RC1)
 
 The active-owner policy does not require a new password prompt for management changes. Unsandboxed software running as the device owner may be able to invoke the registrar's fixed operations; do not assume the capability is secret. WebNest's generated browser processes retain their separate Sailjail restrictions. See SECURITY.md for the release-blocking limitation.
 

@@ -8,22 +8,22 @@ is still blocked; this is not a security audit or a signed release.
 - Core app creation, independent profile/cookie checks and login persistence:
   previously reported working. Verify again after upgrade.
 - Native covers: reported working with 0.2.3. Native file picker: reported
-  working with 0.2.8. Preserve both during the release cleanup.
+  working with 0.2.8. Preserve both during the release clean-up.
 - Removed normal-menu diagnostic picker, counters, debug wake action and manager
   test entry. Internal startup isolation checks remain enforced.
 - Six community ESR153 RPM requirements, version floors, dependency/install
   documentation and optional complete local RPM kit builder.
-- Source documentation, license, changelog, test plan and package changelog.
+- Source documentation, licence, changelog, test plan and package changelog.
 
 ## Required before public binary distribution
 
 - **Registrar:** replace the custom root D-Bus service with an OS-supported
   mechanism that preserves independent Sailjail identities, or independently
   audit and harden the existing service. The current non-interactive active-owner
-  authorization and readable capability remain known risks. Test denied calls
+  authorisation and readable capability remain known risks. Test denied calls
   from generated runtimes and unrelated applications, sender/session checks,
   filesystem races, destructive operations, concurrent registration and upgrade.
-  Interactive authorization failed on the original device in 0.2.4–0.2.6.
+  Interactive authorisation failed on the original device in 0.2.4–0.2.6.
 - **Engine:** verify the community port contains current Mozilla security fixes
   or documented backports; establish a signed/trusted update route and a
   maintainer responsible for monitoring updates. On 30 November 2026 the
@@ -34,19 +34,19 @@ is still blocked; this is not a security audit or a signed release.
   transitive OS dependencies resolve through the normal installer on a clean
   supported phone. Test installation via Harpoon with an enabled trusted dependency repository
   and from a reviewed local kit. No silent trust-policy changes. If mirroring RPMs,
-  satisfy licenses, source-distribution requirements, signatures and provenance.
+  satisfy licences, source-distribution requirements, signatures and provenance.
 - **Lifecycle:** verify selected-app graceful close, clear data, remove, upgrade,
   final RPM uninstall and retained-profile recovery, including interruption and
   races. Native launcher X removal remains pending. Do not patch the launcher
   or replace the independent sandbox with a shortcut to achieve convenience.
 - **Isolation and capabilities:** review per-app permission mappings, file and
   D-Bus isolation, shared directory communication, browser preference enforcement,
-  URL handoff, cross-domain login, TLS, file upload/download, media capture and
+  URL handover, cross-domain login, TLS, file upload/download, media capture and
   native share. Test camera/mic deny/allow/revocation or disable unsupported
   controls in a public build. Keep the background-picker workaround opt-in.
 - **Production preflight:** synthetic marker fixtures are still generated;
   replace intrusive fixtures with appropriate release checks or explicit test
-  opt-in without removing fail-closed safeguards. Validate cleanup and recovery.
+  opt-in without removing fail-closed safeguards. Validate clean-up and recovery.
 - **Distribution:** maintain public source repository, verify the actual project URL
   and private reporting contact, tag the matching source, build the ARM64 RPM,
   verify package contents and checksums, recruit independent testers. No other
@@ -68,7 +68,7 @@ See docs/DEVICE-TESTS.md, docs/HARPOON.md, docs/DEPENDENCIES.md and SECURITY.md.
 ## GitHub / Harpoon distribution
 
 - Stage one application RPM and matching source; see docs/HARPOON.md.
-- Use a draft while gates are open, and opt-in prerelease status for approved
+- Use a draft while gates are open, and opt-in pre-release status for approved
   test builds. Verify Harpoon detects the right release and that dependency
-  resolution and upgrades work. Prereleases are public if the repo is public.
+  resolution and upgrades work. Pre-releases are public if the repo is public.
 - A normal GitHub release does not supply an RPM dependency repository.
