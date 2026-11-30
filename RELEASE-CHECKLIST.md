@@ -56,7 +56,7 @@ is still blocked; this is not a security audit or a signed release.
 
 See docs/DEVICE-TESTS.md, docs/HARPOON.md, docs/DEPENDENCIES.md and SECURITY.md. Do not claim official Jolla Store/Harbour approval.
 
-## RC1 packaging additions
+## Release candidate packaging additions
 
 - Actual project URL is supplied at staging; no invented repository identity.
 - Candidate build creates one architecture-specific application RPM, matching

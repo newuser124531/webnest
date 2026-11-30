@@ -25,6 +25,8 @@ See [the full installation guide](docs/DEPENDENCIES.md) for the six individual p
 
 ## Using WebNest
 
+**Language:** WebNest’s own interface and messages are in English. There is currently no translation framework or language selector. Native Sailfish components, Gecko-generated messages and website content follow their own settings; WebNest does not override the system locale or the engine’s website language preferences.
+
 ![Illustrated workflow: add, configure and launch a web app, then remove it from the manager](docs/assets/lifecycle.svg)
 
 ### Add a website
@@ -75,7 +77,7 @@ The manager provides persistent defaults. Close the selected app before saving a
 | Setting | What it does / default |
 | --- | --- |
 | App name, website icon | Rename launcher; fetch public website icon or use generated letters. |
-| Avoid display notch | Reserves device cutout space (on by default). |
+| Avoid display notch | Reserves device cut-out space (on by default). |
 | Auto-hide navigation | Hides native navigation during scrolling; reveal via opposite scroll or floating menu (off by default). |
 | Cover mode | **Private** icon/name (default), **Page preview** (native window thumbnail, may be blank), **Minimal** name/domain. Preview may reveal sensitive page content. |
 | Max frame rate | Gecko's display-driven timing; turn off to specify 15–240 FPS. Actual FPS depends on device/engine; try 60 if a complex site lags. |

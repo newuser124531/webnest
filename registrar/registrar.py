@@ -100,7 +100,7 @@ class Registrar(dbus.service.Object):
             requested = False
             if not authorized:
                 log_stage(stage + ': not authorized')
-                raise Denied('Active-owner authorization was not approved. No changes made.')
+                raise Denied('Active-owner authorisation was not approved. No changes made.')
             stage = 'caller-recheck'
             log_stage(stage)
             if caller_uid() != self.owner:
@@ -114,7 +114,7 @@ class Registrar(dbus.service.Object):
             # URL or app metadata is sent to either service. Bound diagnostics.
             detail = ' '.join(str(exc.get_dbus_message() or '').split())[:180]
             log_stage(stage + ': ' + name + ': ' + detail)
-            raise Denied('System authorization failed at ' + stage + ' (' + name + '): ' + detail + '. No changes made.')
+            raise Denied('System authorisation failed at ' + stage + ' (' + name + '): ' + detail + '. No changes made.')
         finally:
             if connection is not None:
                 if requested:

@@ -15,7 +15,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 NAME = 'harbour-webnest'
 VERSION = '0.3.0'
-RELEASE = '0.1'
+RELEASE = '0.2'
 ARCH = 'aarch64'
 SOURCE_NAME = 'webnest-0.3.0-rc1'
 SPEC = 'rpm/harbour-webnest.spec'
@@ -73,8 +73,8 @@ def check_header(header, url):
     name, version, release, arch, actual_url, license_name = columns
     if (name, version, arch, actual_url, license_name) != (NAME, VERSION, ARCH, url, 'MIT'):
         raise ValueError('Unexpected RPM name, version, architecture, URL or license')
-    if not re.fullmatch(r'0\.1(?:\.[0-9]+)?', release):
-        raise ValueError('Expected the RC1 release series, not a stable or unrelated RPM')
+    if not re.fullmatch(re.escape(RELEASE) + r'(?:\.[0-9]+)?', release):
+        raise ValueError('Expected the revised candidate RPM release series, not an older or unrelated RPM')
     return {'name': name, 'version': version, 'release': release, 'architecture': arch, 'url': actual_url, 'license': license_name}
 
 

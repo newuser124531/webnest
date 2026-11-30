@@ -4,6 +4,13 @@ Turn websites into separate Sailfish apps with their own launcher icon, profile,
 
 **Security notice:** this candidate is not independently audited or approved for general binary distribution. The root registrar has a known active-owner authorisation limitation; unsandboxed owner code may invoke its fixed management operations without fresh authentication. The community ESR153 engine's current security-patch status is not verified. Do not rely on this build for sensitive accounts or high-risk browsing. See [Security](https://github.com/newuser124531/webnest/blob/main/SECURITY.md) and [Dependencies](https://github.com/newuser124531/webnest/blob/main/docs/DEPENDENCIES.md).
 
+## Release overview
+
+- Refine interface text, user-facing messages and documentation.
+- Clarify the current architecture and upgrade instructions.
+- RPM release `0.2` replaces the initial RC1 build in place. Close WebNest and its generated apps first; do not uninstall.
+- No changes to the browser engine, permissions, authorisation policy or private profile locations.
+
 ## Installation
 
 Target: Sailfish OS 5.2, ARM64 (`aarch64`). Stock Gecko (including ESR115) alone is not sufficient. The following six community engine RPMs are mandatory (compatibility minimums, **not safe-version guarantees**):

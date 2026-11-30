@@ -2,7 +2,7 @@
 
 [User guide](../README.md) · [Security](../SECURITY.md) · [Contributing](../CONTRIBUTING.md)
 
-This guide describes the 0.3.0 RC1 source, not a proposed redesign. No behaviour is changed by this documentation update. Start with the diagram, then follow the entry points below. WebNest is native C++/Qt, QML/Silica, Python and a small JavaScript bridge, not a Python web browser or a shared multi-tab application.
+This guide describes the 0.3.0 RC1 source, not a proposed redesign. The revised candidate retains the security and browsing mechanisms of the initial candidate. Start with the diagram, then follow the entry points below. WebNest is native C++/Qt, QML/Silica, Python and a small JavaScript bridge, not a Python web browser or a shared multi-tab application.
 
 ![Administration and runtime architecture](assets/architecture.svg)
 

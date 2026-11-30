@@ -1,5 +1,10 @@
 ## 0.3.0 RC1 — 2026-11-30
 
+- Refine interface text, user-facing messages and documentation.
+- Clarify the management and browsing architecture.
+- Revise the RPM release to 0.2 for in-place upgrades of the initial candidate; retain existing application identities, profiles and dependencies.
+- Canonicalise the test fixture path for macOS; no runtime security checks changed.
+- Security, engine maintenance and wider device-validation gates remain unresolved.
 - Prepare the first ARM64 release candidate and publication kit.
 - Include RPM documentation and architecture metadata; stage the actual RPM,
   matching source, checksums, listing, and dependency report.

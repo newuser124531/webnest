@@ -16,11 +16,11 @@ ApplicationWindow {
             function validNumber(value,lo,hi) { return /^[0-9]+$/.test(value) && Number(value)>=lo && Number(value)<=hi }
             function refresh() { entries = managerBackend.apps() }
             function reloadList() { refresh(); result = "App list refreshed. No system changes made." }
-            function repair() { pending = "sync"; result = "Checking owner authorization and repairing registrations."; managerBackend.sync() }
+            function repair() { pending = "sync"; result = "Checking owner authorisation and repairing registrations."; managerBackend.sync() }
             function confirm(id,action,warning) {
                 var token=id+":"+action
                 if (confirmAction!==token) { confirmAction=token; result=warning; return false }
-                confirmAction=""; pending=action; result="Checking owner authorization for this change."; return true
+                confirmAction=""; pending=action; result="Checking owner authorisation for this change."; return true
             }
             Component.onCompleted: { refresh() }
             onStatusChanged: if (status === PageStatus.Active && !managerBackend.busy) refresh()
@@ -58,14 +58,14 @@ ApplicationWindow {
                         Button {
                             anchors.horizontalCenter: parent.horizontalCenter; text: managerBackend.busy ? "Working..." : "Add app"
                             enabled: managerSandboxOK && !managerBackend.busy && urlField.text.trim().length>0
-                            onClicked: { page.pending="add"; page.result="Checking owner authorization and registering this app."; managerBackend.add(nameField.text,urlField.text,scripts.checked,discover.checked) }
+                            onClicked: { page.pending="add"; page.result="Checking owner authorisation and registering this app."; managerBackend.add(nameField.text,urlField.text,scripts.checked,discover.checked) }
                         }
                     }
                     BusyIndicator { anchors.horizontalCenter: parent.horizontalCenter; running: managerBackend.busy; visible: running; size: BusyIndicatorSize.Small }
                     Label { visible: managerBackend.busy; x: Theme.horizontalPageMargin; width: parent.width-2*x; wrapMode: Text.WordWrap; color: Theme.secondaryColor; text: "A registry operation or icon request is in progress. Do not retry until the result is shown." }
                     Label { visible: page.result.length>0; x: Theme.horizontalPageMargin; width: parent.width-2*x; wrapMode: Text.WordWrap; textFormat: Text.PlainText; text: page.result; font.pixelSize: Theme.fontSizeSmall }
                     Label { visible: !managerSandboxOK; x: Theme.horizontalPageMargin; width: parent.width-2*x; wrapMode: Text.WordWrap; text: "Manager sandbox check failed. Changes are disabled." }
-                    Label { x: Theme.horizontalPageMargin; width: parent.width-2*x; wrapMode: Text.WordWrap; color: Theme.secondaryColor; font.pixelSize: Theme.fontSizeExtraSmall; text: "Registration changes use the active device owner's authorization. WebNest does not ask for a separate password. See Security and Privacy in the source documentation." }
+                    Label { x: Theme.horizontalPageMargin; width: parent.width-2*x; wrapMode: Text.WordWrap; color: Theme.secondaryColor; font.pixelSize: Theme.fontSizeExtraSmall; text: "Registration changes use the active device owner's authorisation. WebNest does not ask for a separate password. See Security and Privacy in the source documentation." }
                     SectionHeader { text: "Installed web apps" }
                     Label { visible: page.entries.length===0; x: Theme.horizontalPageMargin; width: parent.width-2*x; color: Theme.secondaryColor; wrapMode: Text.WordWrap; text: "No web apps yet. Add a website above." }
                     Repeater {
@@ -99,7 +99,7 @@ ApplicationWindow {
                                 width: parent.width; visible: page.expanded===appRow.ident; spacing: Theme.paddingSmall
                                 TextField { id: editName; width: parent.width; label: "App name (shown in launcher)"; placeholderText: "App name"; text: appRow.item.name; enabled: !managerBackend.busy }
                                 SectionHeader { text: "Appearance" }
-                                TextSwitch { id: notch; text: "Avoid display notch"; description: "Keep web content below the cutout."; checked: appRow.item.notchCrop !== false; enabled: !managerBackend.busy }
+                                TextSwitch { id: notch; text: "Avoid display notch"; description: "Keep web content below the cut-out."; checked: appRow.item.notchCrop !== false; enabled: !managerBackend.busy }
                                 TextSwitch { id: immersive; text: "Auto-hide navigation"; description: "Reveal with an opposite scroll or the floating menu."; checked: appRow.item.immersive === true; enabled: !managerBackend.busy }
                                 Button { anchors.horizontalCenter: parent.horizontalCenter; text: "Fetch website icon"; enabled: managerSandboxOK && !managerBackend.busy; onClicked: { page.pending="icon"; page.result="Discovering website icons..."; managerBackend.fetchIcon(appRow.ident) } }
                                 Button { anchors.horizontalCenter: parent.horizontalCenter; text: "Use letter icon"; enabled: managerSandboxOK && !managerBackend.busy; onClicked: { page.pending="icon"; managerBackend.letterIcon(appRow.ident) } }
@@ -137,7 +137,7 @@ ApplicationWindow {
                                     id: pickerCompat
                                     property bool fileAccess: downloads.checked || pictures.checked || documents.checked || videos.checked || music.checked
                                     text: "File picker compatibility"
-                                    description: "Enable only if file selection does not open. Allows picker dialogs from pages Gecko treats as background pages. This relaxes a browser safeguard, not file permissions. Off by default."
+                                    description: "Enable only if file selection does not open. Allows file selection dialogues from pages Gecko treats as background pages. This relaxes a browser safeguard, not file permissions. Off by default."
                                     checked: appRow.item.pickerCompatibility === true
                                     enabled: !managerBackend.busy && fileAccess
                                 }

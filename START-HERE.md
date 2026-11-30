@@ -25,7 +25,7 @@ cd ../WebNest-0.3.0-rc1-review
 shasum -a 256 -c SHA256SUMS
 ```
 
-The output contains one application RPM, matching source ZIP, metadata reports, checksum manifest, icon, GitHub release notes and release/security documentation. Do not upload debuginfo or debugsource. Source and binary should match; if the source is already tagged, do not change that tag to point at a different build. For documentation-only changes on the default branch, leave the existing release tag and binary unchanged; edit the release description separately. If rebuilding with changed source, create a new release tag and increase the RPM version/release appropriately.
+The output contains one application RPM, matching source ZIP, metadata reports, checksum manifest, icon, GitHub release notes and release/security documentation. Do not upload debuginfo or debugsource. Source and binary should match; if the source is already tagged, do not change that tag to point at a different build. For documentation-only changes on the default branch, leave the existing release tag and binary unchanged; edit the release description separately. For subsequent builds, create a new release tag and increase the RPM version/release appropriately.
 
 ## 4. Validate on device and resolve release gates
 

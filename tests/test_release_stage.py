@@ -15,9 +15,9 @@ class ReleaseStageTests(unittest.TestCase):
         for bad in ('http://github.com/a/b','https://github.com/a/b\nURL: foo','https://github.com/a/b.git','https://github.com/a/..','https://other.com/a/b'):
             with self.assertRaises(ValueError): r.project_url(bad)
     def test_header(self):
-        row='harbour-webnest\t0.3.0\t0.1.2611300100\taarch64\t'+self.URL+'\tMIT\n'
-        self.assertEqual(r.check_header(row,self.URL)['release'],'0.1.2611300100')
-        for bad in (row.replace('aarch64','armv7hl'),row.replace('0.1.2611300100','1'),row.replace('harbour-webnest','harbour-webnest-debuginfo')):
+        row='harbour-webnest\t0.3.0\t0.2.2611300100\taarch64\t'+self.URL+'\tMIT\n'
+        self.assertEqual(r.check_header(row,self.URL)['release'],'0.2.2611300100')
+        for bad in (row.replace('aarch64','armv7hl'),row.replace('0.2.2611300100','1'),row.replace('0.2.2611300100','0.1.2611300100'),row.replace('harbour-webnest','harbour-webnest-debuginfo')):
             with self.assertRaises(ValueError): r.check_header(bad,self.URL)
     def test_requires(self):
         spec='Requires: foo >= 1.2\nRequires: bar\n'
@@ -31,3 +31,14 @@ class ReleaseStageTests(unittest.TestCase):
             self.assertIn('URL: '+self.URL+'\n',(dest/r.SPEC).read_text())
             self.assertFalse(any(p.endswith('.rpm') or '__pycache__' in p for p in entries))
             self.assertIn('tests/test_release_stage.py',entries)
+
+    def test_interface_text_candidate(self):
+        manager=(ROOT/'qml/Manager.qml').read_text()
+        registrar=(ROOT/'registrar/registrar.py').read_text()
+        self.assertIn('0.3.0 RC1',manager)
+        self.assertNotIn('owner authorization',manager)
+        self.assertIn('owner authorisation',manager)
+        self.assertIn('Active-owner authorisation was not approved',registrar)
+        self.assertIn('System authorisation failed',registrar)
+        self.assertIn('Release: '+r.RELEASE+'\n',(ROOT/r.SPEC).read_text())
+        self.assertEqual(r.SOURCE_NAME,'webnest-0.3.0-rc1')

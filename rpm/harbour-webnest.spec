@@ -1,12 +1,12 @@
 Name: harbour-webnest
 Summary: Native website applications for Sailfish OS
 Version: 0.3.0
-Release: 0.1
+Release: 0.2
 Group: Qt/Qt
 ExclusiveArch: aarch64
 License: MIT
-URL: https://github.com/newuser124531/webnest
 # Set URL with tools/build_openrepos.py --project-url before staging.
+URL: https://github.com/newuser124531/webnest
 Source0: %{name}-%{version}.tar.gz
 BuildRequires: pkgconfig(sailfishapp)
 BuildRequires: pkgconfig(Qt5Core)
@@ -93,9 +93,14 @@ fi
 %{_datadir}/icons/hicolor/*/apps/harbour-webnest.png
 
 %changelog
+* Mon Nov 30 2026 WebNest contributors - 0.3.0-0.2
+- Refine manager text and user-facing registrar messages.
+- Update documentation and retain the initial candidate designation.
+- No changes to the engine, permissions or authorisation policy.
+
 * Mon Nov 30 2026 WebNest contributors - 0.3.0-0.1
 - First publication-preparation candidate; ARM64 only.
-- Stage matching source, metadata and checksums; retain private-test authorization.
+- Stage matching source, metadata and checksums; retain private-test authorisation.
 
 * Mon Nov 30 2026 WebNest contributors - 0.2.10-1
 - Remove browser picker diagnostics and polish application labels.
