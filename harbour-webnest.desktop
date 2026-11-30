@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=WebNest
+Icon=harbour-webnest
+Exec=harbour-webnest
+X-Nemo-Application-Type=silica-qt5
+
+[X-Sailjail]
+OrganizationName=org.webnest
+ApplicationName=Manager
+Permissions=Internet

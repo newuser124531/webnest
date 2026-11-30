@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=org.webnest.Registrar1
+Exec=/usr/bin/python3 -I /usr/share/webnest-registrar/registrar.py
+User=root

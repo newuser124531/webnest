@@ -1,0 +1,10 @@
+TEMPLATE = app
+TARGET = harbour-webnest
+QT += core gui qml quick dbus network
+CONFIG += c++11 link_pkgconfig
+PKGCONFIG += sailfishapp
+INCLUDEPATH += /usr/include/sailfishapp
+SOURCES += src/main.cpp
+HEADERS += src/icondiscovery.h
+target.path = /usr/bin
+INSTALLS += target

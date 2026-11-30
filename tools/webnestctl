@@ -1,0 +1,910 @@
+#!/usr/bin/python3 -I
+"""WebNest registration library. Root operations only on system metadata.
+The fixture worker drops to defaultuser before inspecting any home paths.
+"""
+import argparse
+import base64
+import binascii
+import fcntl
+import json
+import os
+import pwd
+import secrets
+import subprocess
+import contextlib
+from pathlib import Path
+import re
+import stat
+import sys
+import tempfile
+from urllib.parse import urlsplit
+import uuid
+import hashlib
+import colorsys
+import struct
+import unicodedata
+import zlib
+import shutil
+import time
+
+VERSION = '0.1.0'  # Stable registry schema, not the RPM version.
+CONTROL_ID = 'IsolationControl'
+STOP_FILE = '.webnest-close-request'
+STOP_CONTENT = b'WebNest close request\n'
+UNINSTALL_FILE = '.webnest-uninstalling'
+UNINSTALL_CONTENT = b'WebNest package removal\n'
+KEY_PATH = Path('/usr/share/harbour-webnest/registrar-key')
+ID_RE = re.compile(r'W[0-9a-f]{20}\Z')
+MARKER_NAME = '.webnest-generator-011-probe'
+MARKER = b'WebNest generator 0.1.1 synthetic fixture\n'
+ROOTS = ('.local/share', '.config', '.cache')
+USER_DIRS = ('Documents', 'Pictures', 'Downloads', 'Desktop', 'Music', 'Videos', '.local/nemo-transferengine', '')
+# Fixed mapping, never accept arbitrary permission/profile names from D-Bus.
+OPTIONAL_PERMISSIONS = {
+    'allowDownloads': 'Downloads', 'allowPictures': 'Pictures',
+    'allowDocuments': 'Documents', 'allowMusic': 'Music',
+    'allowVideos': 'Videos', 'allowAudio': 'Audio',
+    'allowMicrophone': 'Microphone', 'allowCamera': 'Camera',
+    'allowMediaIndex': 'MediaIndexing',
+}
+OPTIONS_DEFAULTS = dict.fromkeys(OPTIONAL_PERMISSIONS, False)
+FILE_GRANTS = ('allowDownloads', 'allowPictures', 'allowDocuments', 'allowMusic', 'allowVideos')
+OPTIONS_DEFAULTS.update(frameRate=-1, pageZoom=100, textZoom=100, coverMode="private", pickerCompatibility=False, allowExternalNavigation=False)
+
+
+def validate_options(options, require_all=False):
+    if not isinstance(options, dict) or not set(options) <= set(OPTIONS_DEFAULTS):
+        raise ValueError('Unknown application option')
+    if require_all and set(options) != set(OPTIONS_DEFAULTS):
+        raise ValueError('Incomplete application options')
+    if 'allowExternalNavigation' in options and type(options['allowExternalNavigation']) is not bool:
+        raise ValueError('Invalid external navigation option')
+    if 'pickerCompatibility' in options:
+        if type(options['pickerCompatibility']) is not bool:
+            raise ValueError('Invalid picker compatibility option')
+        if options['pickerCompatibility'] and not any(options.get(k) is True for k in FILE_GRANTS):
+            raise ValueError('Picker compatibility requires an explicit shared-file grant')
+    for key in OPTIONAL_PERMISSIONS:
+        if key in options and type(options[key]) is not bool:
+            raise ValueError('Invalid permission option: ' + key)
+    for key, lo, hi in (('frameRate',15,240), ('pageZoom',50,200), ('textZoom',50,200)):
+        if key in options:
+            value = options[key]
+            if type(value) is not int or not (lo <= value <= hi or key == 'frameRate' and value == -1):
+                raise ValueError('Invalid numeric option: ' + key)
+    if 'coverMode' in options and (not isinstance(options['coverMode'], str) or options['coverMode'] not in ('private','preview','minimal')):
+        raise ValueError('Invalid cover mode')
+    return dict(options)
+
+
+def parse_options(value):
+    if not isinstance(value,str) or len(value) > 2048:
+        raise ValueError('Invalid options payload')
+    return validate_options(json.loads(value), require_all=True)
+
+
+def permissions_for(item):
+    validate_options({k: item[k] for k in OPTIONS_DEFAULTS if k in item})
+    return ['Internet'] + [name for key, name in OPTIONAL_PERMISSIONS.items() if item.get(key, False)]
+
+
+# Only when the owner explicitly enables downloads. The native download path
+# uses the transfer engine. This grants access to shared transfer metadata;
+# never import the whole WebView.permission (which also exposes Desktop).
+DOWNLOAD_PROFILE = b"\n# Optional native download integration\nwhitelist /usr/share/nemo-transferengine\nmkdir ${HOME}/.local/nemo-transferengine\nwhitelist ${HOME}/.local/nemo-transferengine\ndbus-user.talk org.nemo.transferengine\ndbus-user.broadcast org.nemo.transferengine=org.nemo.transferengine.*@/*\n"
+
+
+def valid_id(ident):
+    if not isinstance(ident, str) or not ID_RE.fullmatch(ident):
+        raise ValueError('Invalid WebNest application ID')
+    return ident
+
+
+def validate(name, url):
+    if not isinstance(name, str) or not 1 <= len(name) <= 64 or name != name.strip() or not name.isprintable() or '\\' in name:
+        raise ValueError('Name must contain 1-64 printable characters; no backslashes or surrounding whitespace')
+    if not isinstance(url, str) or not 9 <= len(url) <= 1024 or any(ord(c) < 33 or ord(c) > 126 for c in url) or '\\' in url:
+        raise ValueError('Use an ASCII HTTPS URL without whitespace or backslashes')
+    u = urlsplit(url)
+    # Launch URLs become readable system metadata. Reject tokens in queries/fragments.
+    if u.scheme != 'https' or not u.hostname or u.username is not None or u.password is not None or u.query or u.fragment or '?' in url or '#' in url:
+        raise ValueError('Use https://host/path without credentials, query or fragment')
+    if not re.fullmatch(r'[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?', u.hostname) or '.' not in u.hostname or u.port not in (None, 443):
+        raise ValueError('Use a DNS hostname with the standard HTTPS port')
+    return name, url
+
+
+def make_token(name, url, javascript):
+    validate(name, url)
+    return base64.urlsafe_b64encode(encode(dict(name=name, url=url, javascript=bool(javascript)))).decode('ascii').rstrip('=')
+
+
+def parse_token(token):
+    if not re.fullmatch(r'[A-Za-z0-9_-]{1,4096}', token):
+        raise ValueError('Invalid registration token')
+    try:
+        payload = json.loads(base64.b64decode(token+'='*((-len(token))%4), altchars=b'-_', validate=True))
+    except (binascii.Error, UnicodeError, ValueError) as exc:
+        raise ValueError('Invalid registration token') from exc
+    if not isinstance(payload, dict) or set(payload) != {'name','url','javascript'} or type(payload['javascript']) is not bool:
+        raise ValueError('Unexpected registration fields')
+    validate(payload['name'],payload['url'])
+    return payload
+
+def encode(obj):
+    return (json.dumps(obj, ensure_ascii=False, indent=2) + '\n').encode('utf-8')
+
+
+def atomic_new(path, data, mode):
+    # No replace of existing files, including symlinks. Temporary file is in the
+    # same trusted directory. link() is atomic and fails when target exists.
+    fd, tmp = tempfile.mkstemp(prefix='.webnest-', dir=path.parent)
+    try:
+        with os.fdopen(fd, 'wb') as out:
+            out.write(data)
+            out.flush()
+            os.fchmod(out.fileno(), mode)
+            os.fsync(out.fileno())
+        os.link(tmp, path)
+    finally:
+        os.unlink(tmp)
+
+
+
+# Locally generated, deterministic launcher PNGs. The privileged registrar does
+# not access the network, decode website images, or read user-supplied files.
+# Coordinates for a small monoline vector alphabet, on a 4 x 6 grid.
+_GLYPHS = {
+    'A': [[(0,6),(2,0),(4,6)],[(0.8,3.7),(3.2,3.7)]],
+    'B': [[(0,6),(0,0),(2.6,0),(4,1.1),(4,2),(2.8,3),(0,3)],[(2.8,3),(4,4),(4,4.9),(2.6,6),(0,6)]],
+    'C': [[(4,0.8),(3,0),(1.2,0),(0,1.2),(0,4.8),(1.2,6),(3,6),(4,5.2)]],
+    'D': [[(0,0),(2.5,0),(4,1.4),(4,4.6),(2.5,6),(0,6),(0,0)]],
+    'E': [[(4,0),(0,0),(0,6),(4,6)],[(0,3),(3.2,3)]],
+    'F': [[(4,0),(0,0),(0,6)],[(0,3),(3.2,3)]],
+    'G': [[(4,0.8),(3,0),(1.2,0),(0,1.2),(0,4.8),(1.2,6),(4,6),(4,3.3),(2.3,3.3)]],
+    'H': [[(0,0),(0,6)],[(4,0),(4,6)],[(0,3),(4,3)]],
+    'I': [[(0.7,0),(3.3,0)],[(2,0),(2,6)],[(0.7,6),(3.3,6)]],
+    'J': [[(4,0),(4,4.8),(2.8,6),(1.2,6),(0,4.8)]],
+    'K': [[(0,0),(0,6)],[(4,0),(0,3.2),(4,6)]],
+    'L': [[(0,0),(0,6),(4,6)]],
+    'M': [[(0,6),(0,0),(2,3.1),(4,0),(4,6)]],
+    'N': [[(0,6),(0,0),(4,6),(4,0)]],
+    'O': [[(1.2,0),(2.8,0),(4,1.2),(4,4.8),(2.8,6),(1.2,6),(0,4.8),(0,1.2),(1.2,0)]],
+    'P': [[(0,6),(0,0),(2.8,0),(4,1.1),(4,2.2),(2.8,3.2),(0,3.2)]],
+    'Q': [[(1.2,0),(2.8,0),(4,1.2),(4,4.8),(2.8,6),(1.2,6),(0,4.8),(0,1.2),(1.2,0)],[(2.7,4.6),(4.5,6.5)]],
+    'R': [[(0,6),(0,0),(2.8,0),(4,1.1),(4,2.2),(2.8,3.2),(0,3.2)],[(2,3.2),(4,6)]],
+    'S': [[(4,0.7),(3,0),(1.2,0),(0,1),(0,2),(1,2.8),(3,3.2),(4,4.1),(4,5),(2.8,6),(1,6),(0,5.3)]],
+    'T': [[(0,0),(4,0)],[(2,0),(2,6)]],
+    'U': [[(0,0),(0,4.7),(1.3,6),(2.7,6),(4,4.7),(4,0)]],
+    'V': [[(0,0),(2,6),(4,0)]],
+    'W': [[(0,0),(0.8,6),(2,3),(3.2,6),(4,0)]],
+    'X': [[(0,0),(4,6)],[(4,0),(0,6)]],
+    'Y': [[(0,0),(2,3.1),(4,0)],[(2,3.1),(2,6)]],
+    'Z': [[(0,0),(4,0),(0,6),(4,6)]],
+}
+
+
+def monogram(name, url):
+    def words(value):
+        return re.findall(r'[A-Za-z]+', unicodedata.normalize('NFKD', value).encode('ascii','ignore').decode('ascii'))
+    tokens = words(name)
+    meaningful = [w for w in tokens if w.lower() not in {'the','a','an','of','and','de','la','le','les','der','die','das'}]
+    chosen = meaningful or tokens or words(urlsplit(url).hostname or '') or ['W']
+    return ''.join(w[0].upper() for w in chosen[:2])
+
+
+def icon_png(name, url):
+    size, scale = 172, 2
+    side = size * scale
+    host = (urlsplit(url).hostname or '').lower()
+    hue = int.from_bytes(hashlib.sha256(host.encode('ascii')).digest()[:4], 'big') / (2**32)
+    color = tuple(round(c*255) for c in colorsys.hls_to_rgb(hue, 0.30, 0.37))
+    rgba = bytearray(side * side * 4)
+    # Rounded square; reserve a narrow transparent border. A gentle vertical
+    # tonal change and white, antialiased lettering are stable across ambiences.
+    pad, radius = 6 * scale, 38 * scale
+    low, high = pad + radius, side - 1 - pad - radius
+    for y in range(pad, side-pad):
+        tint = int(8 - 16*y/(side-1))
+        pixel = bytes([max(0,min(255,c+tint)) for c in color] + [255])
+        dy = max(low-y, y-high, 0)
+        for x in range(pad, side-pad):
+            dx = max(low-x, x-high, 0)
+            if dx*dx+dy*dy <= radius*radius:
+                k = (y*side+x)*4
+                rgba[k:k+4] = pixel
+    letters = monogram(name,url)
+    unit = (14 if len(letters)==1 else 10.5)*scale
+    advance = 5.6*unit
+    width = 4*unit+(len(letters)-1)*advance
+    x0, y0 = (side-width)/2, (side-6*unit)/2
+    thickness = (5.6 if len(letters)==1 else 4.6)*scale
+    for i, letter in enumerate(letters):
+        for stroke in _GLYPHS[letter]:
+            points = [(x0+i*advance+x*unit,y0+y*unit) for x,y in stroke]
+            for (ax,ay),(bx,by) in zip(points,points[1:]):
+                vx,vy = bx-ax,by-ay
+                d2 = vx*vx+vy*vy
+                for y in range(max(0,int(min(ay,by)-thickness)),min(side,int(max(ay,by)+thickness)+1)):
+                    for x in range(max(0,int(min(ax,bx)-thickness)),min(side,int(max(ax,bx)+thickness)+1)):
+                        t = max(0,min(1,((x-ax)*vx+(y-ay)*vy)/d2)) if d2 else 0
+                        if (x-ax-t*vx)**2+(y-ay-t*vy)**2 <= thickness**2:
+                            k=(y*side+x)*4
+                            rgba[k:k+4]=b'\xff\xff\xff\xff'
+    # Downsample in premultiplied alpha, then emit a fixed-format RGBA PNG.
+    raw = bytearray()
+    for y in range(size):
+        raw.append(0)
+        for x in range(size):
+            indices=[((y*scale+dy)*side+x*scale+dx)*4 for dy in range(scale) for dx in range(scale)]
+            alpha=sum(rgba[k+3] for k in indices)
+            raw.extend([sum(rgba[k+c]*rgba[k+3] for k in indices)//alpha if alpha else 0 for c in range(3)])
+            raw.append(alpha//(scale*scale))
+    def chunk(kind,data):
+        return struct.pack('>I',len(data))+kind+data+struct.pack('>I',zlib.crc32(kind+data)&0xffffffff)
+    return (b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',size,size,8,6,0,0,0))+
+            chunk(b'IDAT',zlib.compress(raw,9))+chunk(b'IEND',b''))
+
+
+def icon_filename(item):
+    ident = valid_id(item['id'])
+    revision = item.get('iconRevision', 0)
+    if type(revision) is not int or not 0 <= revision <= 1000000:
+        raise ValueError('Invalid icon revision')
+    return ident + ('-%d' % revision if revision else '') + '.png'
+
+
+def raster_png(pixels):
+    # Only a fixed-size, uncompressed RGBA array crosses the privileged boundary.
+    # No remote PNG/ICO/SVG decoder, file path, metadata or URL runs as root.
+    side = 172
+    if not isinstance(pixels, bytes) or len(pixels) != side*side*4:
+        raise ValueError('Expected exactly 172 x 172 RGBA pixels')
+    raw = b''.join(b'\0'+pixels[y*side*4:(y+1)*side*4] for y in range(side))
+    def chunk(kind, data):
+        return struct.pack('>I',len(data))+kind+data+struct.pack('>I',zlib.crc32(kind+data)&0xffffffff)
+    return b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',side,side,8,6,0,0,0))+chunk(b'IDAT',zlib.compress(raw,6))+chunk(b'IEND',b'')
+
+
+def launcher_text(item, legacy=False):
+    ident=valid_id(item['id'])
+    exe='harbour-webnest-'+ident.lower()
+    icon='harbour-webnest' if legacy else '/usr/share/webnest-registry/'+icon_filename(item)
+    return ('[Desktop Entry]\nType=Application\nName='+item['name']+'\nIcon='+icon+'\nExec='+exe+
+            '\nX-Nemo-Application-Type=silica-qt5\n\n[X-Sailjail]\nOrganizationName=org.webnest\nApplicationName='+ident+'\nPermissions='+';'.join(permissions_for(item))+'\n').encode('utf-8')
+
+
+class Registry:
+    # root is fixed to / in the installed CLI. Alternate root only for unit tests.
+    def __init__(self, root=Path('/')):
+        self.root = Path(root)
+        self.share = self.root / 'usr/share'
+        self.reg = self.share / 'webnest-registry'
+        self.payload = self.share / 'webnest-payload'
+        self.bin = self.root / 'usr/bin'
+        self.profiles = self.root / 'etc/sailjail/permissions'
+
+    def paths(self, ident):
+        ident = valid_id(ident)
+        exe = 'harbour-webnest-' + ident.lower()
+        base = self.share / exe
+        return exe, base, self.bin / exe, self.profiles / (exe + '.profile'), self.share / 'applications' / (exe + '.desktop'), self.reg / (ident + '.json')
+
+    def runtime_profile(self, item):
+        base = (self.payload / 'runtime.profile').read_bytes()
+        return base + (DOWNLOAD_PROFILE if item.get('allowDownloads',False) else b'')
+
+    def records(self):
+        out = []
+        for f in sorted(self.reg.glob('W*.json')):
+            ident = valid_id(f.stem)
+            if f.is_symlink() or not f.is_file() or f.stat().st_size > 8192:
+                raise ValueError('Invalid registry record: ' + f.name)
+            item = json.loads(f.read_text(encoding='utf-8'))
+            if item.get('id') != ident or item.get('version') != VERSION or type(item.get('javascript')) is not bool:
+                raise ValueError('Invalid registry data: ' + f.name)
+            validate(item.get('name'), item.get('url'))
+            icon_filename(item)
+            validate_options({k:item[k] for k in OPTIONS_DEFAULTS if k in item})
+            for key in ('blockAllCookies','trackingProtection','notchCrop','immersive','websiteIcon'):
+                if key in item and type(item[key]) is not bool:
+                    raise ValueError('Invalid registered option: ' + key)
+            out.append(item)
+        return out
+
+    def create(self, name, url, javascript=False, before_publish=None):
+        name, url = validate(name, url)
+        if len(self.records()) >= 64:
+            raise ValueError('Maximum of 64 registered apps')
+        ident = 'W' + uuid.uuid4().hex[:20]
+        exe, base, binary, profile, desktop, record = self.paths(ident)
+        icon = self.reg / (ident + '.png')
+        if any(os.path.lexists(p) for p in (base, binary, profile, desktop, record, icon)):
+            raise ValueError('Identity collision; retry')
+        item = dict(id=ident, name=name, url=url, javascript=bool(javascript), version=VERSION)
+        # Payload is installed by RPM in system-owned directories, never supplied
+        # from the requesting user's home directory or the website.
+        contents = [(binary, (self.bin / 'harbour-webnest').read_bytes(), 0o755),
+                    (profile, self.runtime_profile(item), 0o644),
+                    (base / 'qml' / (exe + '.qml'), (self.payload / 'Runtime.qml').read_bytes(), 0o644),
+                    (base / 'qml/Browser.qml', (self.payload / 'Browser.qml').read_bytes(), 0o644),
+                    (base / 'qml/ExternalLinks.js', (self.payload / 'ExternalLinks.js').read_bytes(), 0o644),
+                    (base / 'site.json', encode(item), 0o644), (record, encode(item), 0o644)]
+        png = icon_png(name, url)
+        contents.append((icon, png, 0o644))
+        contents.append((base / 'cover-icon.png', png, 0o644))
+        contents.append((desktop, launcher_text(item), 0o644))  # Publish launcher last.
+        made = []
+        dirs = []
+        try:
+            for directory in (base, base / 'qml'):
+                directory.mkdir(mode=0o755)
+                dirs.append(directory)
+            for path, data, mode in contents:
+                if path == desktop and before_publish is not None:
+                    before_publish()
+                atomic_new(path, data, mode)
+                made.append(path)
+        except BaseException:
+            for p in reversed(made):
+                p.unlink(missing_ok=True)
+            for p in reversed(dirs):
+                p.rmdir()
+            raise
+        return item
+
+    def refresh(self, skip=()):
+        # Preserve identities and profiles. Replace only trusted system files.
+        for item in self.records():
+            if item['id'] in skip: continue
+            exe, base, binary, profile, desktop, record = self.paths(item['id'])
+            for d in (base, base / 'qml'):
+                require_trusted_dir(d, self.root)
+            for target, source, mode in (
+                    (binary, self.bin / 'harbour-webnest', 0o755),
+                    (profile, self.payload / 'runtime.profile', 0o644),
+                    (base / 'qml' / (exe + '.qml'), self.payload / 'Runtime.qml', 0o644),
+                    (base / 'qml/Browser.qml', self.payload / 'Browser.qml', 0o644),
+                    (base / 'qml/ExternalLinks.js', self.payload / 'ExternalLinks.js', 0o644)):
+                data = self.runtime_profile(item) if target == profile else source.read_bytes()
+                if target.is_symlink() or (target.exists() and not target.is_file()):
+                    raise ValueError('Invalid generated runtime file')
+                if target.exists() and target.read_bytes() == data and stat.S_IMODE(target.stat().st_mode) == mode:
+                    continue
+                atomic_replace(target, data, mode)
+            # Retire the old picker diagnostic script after the replacement
+            # runtime files have been installed. Only remove the known file
+            # under the trusted, root-owned generated application directory.
+            observer = base / 'qml/PickerObserver.js'
+            if os.path.lexists(observer):
+                st = observer.lstat()
+                if not stat.S_ISREG(st.st_mode) or (self.root == Path('/') and (st.st_uid != 0 or st.st_mode & 0o022)):
+                    raise ValueError('Unexpected legacy picker observer; not removed')
+                observer.unlink()
+            icon = self.reg / icon_filename(item)
+            if icon.is_symlink() or (icon.exists() and not icon.is_file()):
+                raise ValueError('Invalid generated icon file')
+            if not icon.exists():
+                atomic_new(icon, icon_png(item['name'], item['url']), 0o644)
+            cover = base / 'cover-icon.png'
+            if cover.is_symlink() or (cover.exists() and not cover.is_file()):
+                raise ValueError('Invalid generated cover icon')
+            pixels = icon.read_bytes()
+            if len(pixels) > 1024*1024 or not pixels.startswith(b'\x89PNG\r\n\x1a\n'):
+                raise ValueError('Invalid registered icon')
+            if not cover.exists() or cover.read_bytes() != pixels:
+                atomic_replace(cover, pixels, 0o644)
+            if desktop.is_symlink() or not desktop.is_file() or desktop.stat().st_size > 8192:
+                raise ValueError('Invalid generated launcher')
+            current = desktop.read_bytes()
+            expected = launcher_text(item)
+            if current != expected:
+                if current != launcher_text(item, legacy=True):
+                    raise ValueError('Refusing to replace an unexpected launcher')
+                atomic_replace(desktop, expected, 0o644)
+
+    def lookup(self, ident):
+        valid_id(ident)
+        item = next((r for r in self.records() if r['id'] == ident), None)
+        if item is None: raise ValueError('Unknown registered app')
+        return item
+
+    def update_record(self, old, new, png=None):
+        # Only registered, trusted system paths are replaced. Runtime identity
+        # and URL never change. Roll back ordinary I/O failures.
+        ident = valid_id(old['id'])
+        if new['id'] != ident or new['url'] != old['url']:
+            raise ValueError('Identity and URL cannot be changed')
+        exe, base, binary, profile, desktop, record = self.paths(ident)
+        require_trusted_dir(base, self.root)
+        for path in (desktop, record, base/'site.json', profile):
+            if path.is_symlink() or not path.is_file() or path.stat().st_size > 8192:
+                raise ValueError('Invalid installed metadata')
+        if desktop.read_bytes() not in (launcher_text(old), launcher_text(old, legacy=True)):
+            raise ValueError('Unexpected launcher; repair first')
+        old_icon, new_icon = self.reg/icon_filename(old), self.reg/icon_filename(new)
+        old_profile, new_profile = self.runtime_profile(old), self.runtime_profile(new)
+        if profile.read_bytes() != old_profile:
+            raise ValueError('Unexpected runtime profile; repair first')
+        writes = [(base/'site.json',encode(new)),(record,encode(new)),(profile,new_profile),(desktop,launcher_text(new))]
+        cover = base/'cover-icon.png'
+        if cover.is_symlink() or (cover.exists() and not cover.is_file()):
+            raise ValueError('Invalid generated cover icon')
+        if png is not None:
+            writes.insert(0, (cover,png))
+        saved = [(p,p.read_bytes() if p.exists() else None) for p,_ in writes]
+        made = False
+        try:
+            if png is not None:
+                if old_icon == new_icon: raise ValueError('Icon revision must change')
+                atomic_new(new_icon,png,0o644); made=True
+            for path,data in writes: atomic_replace(path,data,0o644)
+        except BaseException:
+            for path,data in saved:
+                if data is None: path.unlink(missing_ok=True)
+                else: atomic_replace(path,data,0o644)
+            if made: new_icon.unlink(missing_ok=True)
+            raise
+        if made and old_icon != new_icon: old_icon.unlink(missing_ok=True)
+        return new
+
+    def configure(self, ident, name, javascript, block_all, tracking, notch, immersive, options=None):
+        old = self.lookup(ident)
+        validate(name,old['url'])
+        new = dict(old, name=name, javascript=bool(javascript), blockAllCookies=bool(block_all),
+                   trackingProtection=bool(tracking), notchCrop=bool(notch), immersive=bool(immersive))
+        if options is not None:
+            new.update(validate_options(options, require_all=True))
+        png = None
+        if name != old['name'] and not old.get('websiteIcon',False):
+            new['iconRevision'] = old.get('iconRevision',0)+1
+            png = icon_png(name,old['url'])
+        return self.update_record(old,new,png)
+
+    def set_icon(self, ident, pixels):
+        old = self.lookup(ident)
+        png = raster_png(pixels) if pixels else icon_png(old['name'],old['url'])
+        new = dict(old, iconRevision=old.get('iconRevision',0)+1, websiteIcon=bool(pixels))
+        return self.update_record(old,new,png)
+
+    def validate_removal(self, ident):
+        exe, base, binary, profile, desktop, record = self.paths(ident)
+        item = self.lookup(ident)
+        require_trusted_dir(base, self.root)
+        require_trusted_dir(base / 'qml', self.root)
+        if set(x.name for x in base.iterdir()) - {'qml','site.json','cover-icon.png',STOP_FILE}:
+            raise ValueError('Unexpected file in generated app directory; nothing removed')
+        if set(x.name for x in (base/'qml').iterdir()) - {exe+'.qml','Browser.qml','ExternalLinks.js','PickerObserver.js'}:
+            raise ValueError('Unexpected QML file; nothing removed')
+        for path in (desktop, profile, binary, base/'cover-icon.png', base/'site.json',
+                     base/'qml'/(exe+'.qml'), base/'qml/Browser.qml', base/'qml/ExternalLinks.js', base/'qml/PickerObserver.js',
+                     self.reg/icon_filename(item), record):
+            if os.path.lexists(path):
+                s = path.lstat()
+                if not stat.S_ISREG(s.st_mode) or (self.root == Path('/') and (s.st_uid != 0 or s.st_mode & 0o022)):
+                    raise ValueError('Unexpected generated file; nothing removed')
+        if desktop.exists() and desktop.read_bytes() not in (launcher_text(item),launcher_text(item,legacy=True)):
+            raise ValueError('Unexpected launcher; nothing removed')
+        if os.path.lexists(base/STOP_FILE):
+            validate_marker(base/STOP_FILE,STOP_CONTENT,self.root)
+        return item
+
+    def remove(self, ident):
+        item = self.validate_removal(ident)
+        exe, base, binary, profile, desktop, record = self.paths(ident)
+        # No recursive root deletion. Leave the close marker until the runtime
+        # binary and metadata are gone; any racing new runtime must fail closed.
+        for p in (desktop, profile, binary, base/'cover-icon.png', base/'site.json', base/'qml'/(exe+'.qml'), base/'qml/Browser.qml', base/'qml/ExternalLinks.js', base/'qml/PickerObserver.js', base/STOP_FILE):
+            p.unlink(missing_ok=True)
+        (base/'qml').rmdir()
+        base.rmdir()
+        (self.reg/icon_filename(item)).unlink(missing_ok=True)
+        record.unlink()
+
+
+def atomic_replace(path, data, mode):
+    fd, tmp = tempfile.mkstemp(prefix='.webnest-', dir=path.parent)
+    try:
+        with os.fdopen(fd, 'wb') as out:
+            out.write(data)
+            out.flush()
+            os.fchmod(out.fileno(), mode)
+            os.fsync(out.fileno())
+        os.replace(tmp, path)
+    finally:
+        if os.path.lexists(tmp): os.unlink(tmp)
+
+
+def require_trusted_dir(p, root=Path('/')):
+    s = p.stat()
+    if p.is_symlink() or not stat.S_ISDIR(s.st_mode) or (root == Path('/') and (s.st_uid != 0 or s.st_mode & 0o022)):
+        raise ValueError('Unsafe system directory: ' + str(p))
+
+
+def require_system_dirs(registry):
+    for p in (registry.reg, registry.payload, registry.bin, registry.share, registry.share / 'applications', registry.profiles):
+        require_trusted_dir(p, registry.root)
+
+
+def validate_marker(path, expected, root=Path('/')):
+    s = path.lstat()
+    if (not stat.S_ISREG(s.st_mode) or s.st_size != len(expected) or
+        (root == Path('/') and (s.st_uid != 0 or s.st_mode & 0o022)) or path.read_bytes() != expected):
+        raise ValueError('Unexpected lifecycle marker; refusing changes')
+
+
+@contextlib.contextmanager
+def locked_registry(reg, maintenance=False):
+    require_system_dirs(reg)
+    fd = os.open(reg.reg, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        if not maintenance and os.path.lexists(reg.reg/UNINSTALL_FILE):
+            raise ValueError('WebNest package removal is in progress. No changes made.')
+        yield
+    finally:
+        os.close(fd)
+
+
+def init_key():
+    if os.geteuid() != 0: raise ValueError('Root required')
+    require_trusted_dir(KEY_PATH.parent)
+    if not os.path.lexists(KEY_PATH):
+        atomic_new(KEY_PATH, secrets.token_hex(32).encode('ascii') + b'\n', 0o644)
+    return read_key()
+
+
+def read_key():
+    fd = os.open(KEY_PATH, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        s = os.fstat(fd)
+        if not stat.S_ISREG(s.st_mode) or s.st_uid != 0 or s.st_mode & 0o022 or s.st_size != 65:
+            raise ValueError('Invalid registrar capability file')
+        key = os.read(fd, 65).strip().decode('ascii')
+        if not re.fullmatch(r'[0-9a-f]{64}', key): raise ValueError('Invalid registrar capability')
+        return key
+    finally:
+        os.close(fd)
+
+
+def drop_to_owner():
+    # This process is started with a fixed command by the system registrar.
+    # No home path is inspected until all root credentials are irrevocably dropped.
+    if os.geteuid() != 0: raise ValueError('Root service required')
+    owner = pwd.getpwnam('defaultuser')
+    if owner.pw_uid == 0 or owner.pw_gid == 0 or owner.pw_dir != '/home/defaultuser':
+        raise ValueError('Unsupported device account')
+    os.setgroups([])
+    os.setgid(owner.pw_gid)
+    os.setuid(owner.pw_uid)
+    if os.getuid() != owner.pw_uid or os.geteuid() != owner.pw_uid or os.getgid() != owner.pw_gid:
+        raise ValueError('Could not drop worker privileges')
+    os.environ['HOME'] = owner.pw_dir
+    os.umask(0o077)
+    return owner
+
+
+def prepare_as_owner():
+    drop_to_owner()
+    prepare_tests(Registry(), 'prepare-tests')
+
+
+def migrate_as_owner(ident):
+    valid_id(ident)
+    drop_to_owner()
+    migrate_private(Path.home(), ident)
+
+
+def migrate_private(home, ident):
+    valid_id(ident)
+    config = home/'.config/org.webnest'/ident
+    if config.resolve() != config: raise ValueError('Unsafe private config path')
+    config.mkdir(parents=True, exist_ok=True, mode=0o700)
+    lock = os.open(config/'.webnest-session.lock',os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW|os.O_NONBLOCK,0o600)
+    try:
+        if not stat.S_ISREG(os.fstat(lock).st_mode): raise ValueError('Invalid session lock')
+        try: fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        except BlockingIOError: raise ValueError('Close the web app before migrating its profile')
+        old = home/'.cache/org.webnest'/ident/'.mozilla'
+        new = home/'.local/share/org.webnest'/ident/'engine-cache/org.webnest'/ident/'.mozilla'
+        for path in (old,new):
+            if path.resolve() != path or (path.exists() and not path.is_dir()):
+                raise ValueError('Unsafe profile location; original retained')
+        if old.exists() and new.exists():
+            raise ValueError('Both old and new profiles exist; neither changed')
+        if old.exists():
+            new.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
+            # Rename only on the same filesystem. No fallback that copies or deletes.
+            os.rename(old,new)
+    finally:
+        os.close(lock)
+
+
+def erase_as_owner(ident, remove_all=False):
+    valid_id(ident)
+    drop_to_owner()
+    erase_private(Path.home(), ident, remove_all)
+
+
+def erase_private(home, ident, remove_all=False):
+    valid_id(ident)
+    config = home/'.config/org.webnest'/ident
+    if config.resolve() != config: raise ValueError('Unsafe private config path')
+    config.mkdir(parents=True, exist_ok=True, mode=0o700)
+    lock = os.open(config/'.webnest-session.lock',os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW|os.O_NONBLOCK,0o600)
+    try:
+        if not stat.S_ISREG(os.fstat(lock).st_mode): raise ValueError('Invalid session lock')
+        try: fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        except BlockingIOError: raise ValueError('Close the web app completely before clearing data')
+        data = home/'.local/share/org.webnest'/ident
+        cache = home/'.cache/org.webnest'/ident
+        targets = [data/'engine-cache',cache/'.mozilla']
+        if remove_all:
+            targets = [data, cache, config] + [home/part/('harbour-webnest-'+ident.lower()) for part in ROOTS]
+        for path in targets:
+            if path.resolve() != path or (path.exists() and not path.is_dir()): raise ValueError('Unsafe private path; nothing deleted')
+        for path in targets:
+            if path.exists(): shutil.rmtree(path)
+    finally:
+        os.close(lock)
+
+
+def ensure_closed(ident):
+    exe = '/usr/bin/harbour-webnest-'+valid_id(ident).lower()
+    for proc in Path('/proc').iterdir():
+        if not proc.name.isdigit(): continue
+        try: target = os.readlink(proc/'exe')
+        except OSError: continue
+        if target in (exe,exe+' (deleted)'):
+            raise ValueError('Close this web app completely before changing settings or data')
+
+
+@contextlib.contextmanager
+def close_request(reg, ident):
+    # The marker is in the selected app's trusted system directory, not the
+    # user home. The app observes it and quits via its normal event loop.
+    reg.lookup(ident)
+    _, base, _, _, _, _ = reg.paths(ident)
+    require_trusted_dir(base,reg.root)
+    marker = base/STOP_FILE
+    if os.path.lexists(marker):
+        # Recover an interrupted authorized lifecycle operation, but only if
+        # the existing marker is precisely ours.
+        validate_marker(marker,STOP_CONTENT,reg.root)
+    else:
+        atomic_new(marker,STOP_CONTENT,0o644)
+    try:
+        yield
+    finally:
+        marker.unlink(missing_ok=True)
+
+
+def wait_closed(ident, timeout=12):
+    deadline = time.monotonic()+timeout
+    while True:
+        try:
+            ensure_closed(ident)
+            return
+        except ValueError:
+            if time.monotonic() >= deadline:
+                raise ValueError('App did not close safely. No data removed; close it and retry.')
+            time.sleep(0.2)
+
+
+def check_owner_session(home,ident):
+    valid_id(ident)
+    config=home/'.config/org.webnest'/ident
+    if config.resolve()!=config: raise ValueError('Unsafe private config path')
+    lock=config/'.webnest-session.lock'
+    if not os.path.lexists(lock): return
+    fd=os.open(lock,os.O_RDWR|os.O_NOFOLLOW|os.O_NONBLOCK)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode): raise ValueError('Invalid session lock')
+        try: fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        except BlockingIOError: raise ValueError('App profile still in use; no data removed')
+    finally: os.close(fd)
+
+
+def remove_registered(reg,ident,erase=False,refresh=True):
+    reg.validate_removal(ident)
+    with close_request(reg,ident):
+        wait_closed(ident)
+        run_owner_worker('_check-owner',ident)
+        if erase: run_owner_worker('_erase-owner',ident)
+        reg.remove(ident)
+    if refresh: run_owner_worker()
+
+
+def upgrade_installed(reg):
+    # Invoked by the already-authorized RPM transaction, or authenticated Sync.
+    run_owner_worker()
+    running=set()
+    for item in reg.records():
+        try: ensure_closed(item['id'])
+        except ValueError: running.add(item['id'])
+    with contextlib.ExitStack() as stack:
+        for item in reg.records():
+            ident=item['id']
+            if ident not in running: stack.enter_context(close_request(reg,ident))
+        for item in reg.records():
+            ident=item['id']
+            if ident not in running:
+                wait_closed(ident)
+                run_owner_worker('_migrate-owner',ident)
+        reg.refresh(skip=running)
+    return running
+
+
+def cleanup_generated(reg):
+    # Called on final package erase only, never on upgrade. Keep home data.
+    # Check every registration before removing any, and prevent new registrar
+    # calls while the rest of RPM's uninstall transaction proceeds.
+    flag=reg.reg/UNINSTALL_FILE
+    if os.path.lexists(flag): validate_marker(flag,UNINSTALL_CONTENT,reg.root)
+    else: atomic_new(flag,UNINSTALL_CONTENT,0o644)
+    try:
+        ids=[item['id'] for item in reg.records()]
+        for ident in ids: reg.validate_removal(ident)
+        with contextlib.ExitStack() as stack:
+            for ident in ids: stack.enter_context(close_request(reg,ident))
+            for ident in ids:
+                wait_closed(ident)
+                run_owner_worker('_check-owner',ident)
+            for ident in ids: reg.remove(ident)
+    except BaseException:
+        flag.unlink(missing_ok=True)
+        raise
+    # Keep flag until RPM removes the ghost file, blocking further requests.
+
+
+def run_owner_worker(action='_prepare-owner', ident=None):
+    if action not in ('_prepare-owner','_clear-owner','_erase-owner','_migrate-owner','_check-owner'): raise ValueError('Invalid worker operation')
+    args = [action] if ident is None else [action,valid_id(ident)]
+    proc = subprocess.run(['/usr/bin/python3', '-I', '/usr/bin/webnestctl']+args,
+                          cwd='/', env={'PATH':'/usr/bin:/bin','LANG':'C.UTF-8'},
+                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                          stderr=subprocess.PIPE, timeout=30, check=False)
+    if proc.returncode != 0:
+        message = proc.stderr.decode('utf-8','replace').strip().splitlines()
+        raise ValueError('Private-storage worker failed: ' + (message[-1][:400] if message else 'worker failed'))
+
+
+def fixture_dirs(home, ids):
+    return [home / part / 'org.webnest' / ident for part in ROOTS for ident in ids] + [home / d for d in USER_DIRS]
+
+
+def check_marker(path):
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        s = os.fstat(fd)
+        if not stat.S_ISREG(s.st_mode) or s.st_uid != os.getuid() or s.st_size != len(MARKER) or os.read(fd, len(MARKER)+1) != MARKER:
+            raise ValueError('Not a WebNest fixture: ' + str(path))
+    finally:
+        os.close(fd)
+    fd = os.open(path, os.O_WRONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    os.close(fd)
+
+
+def prepare_tests(registry, action):
+    home = Path.home()
+    ids = [item['id'] for item in registry.records()]
+    ids += ['Manager', CONTROL_ID]
+    # Never require a second app. A synthetic control identity is enough for
+    # the first app; subsequent registrations test every existing peer too.
+    verified_dirs = []
+    for part in ROOTS:
+        for ident in ids:
+            parent = home / part / 'org.webnest' / ident
+            if parent.resolve() != parent:
+                raise ValueError('Unexpected symlink: ' + str(parent))
+            if action == 'prepare-tests': parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            p = parent / MARKER_NAME
+            if action == 'prepare-tests' and not os.path.lexists(p): atomic_new(p, MARKER, 0o600)
+            check_marker(p)
+            print('VERIFIED:', p)
+    for directory in USER_DIRS:
+        parent = home / directory
+        if not parent.exists():
+            # An absent directory contains no data to test. Do not create it.
+            continue
+        if parent.resolve() != parent or not parent.is_dir():
+            raise ValueError('Unexpected user directory: ' + str(parent))
+        p = parent / MARKER_NAME
+        if action == 'prepare-tests' and not os.path.lexists(p): atomic_new(p, MARKER, 0o600)
+        check_marker(p)
+        verified_dirs.append(directory)
+        print('VERIFIED:', p)
+    for ident in ids:
+        if ident == CONTROL_ID: continue
+        p = home / '.local/share/org.webnest' / ident / 'test-peers-011.json'
+        expected = encode({'peers': [i for i in ids if i != ident], 'protectedDirs': verified_dirs})
+        if action == 'prepare-tests':
+            if p.is_symlink(): raise ValueError('Unexpected test manifest symlink')
+            if os.path.lexists(p):
+                if not p.is_file() or p.stat().st_size > 8192: raise ValueError('Invalid test manifest')
+                old = json.loads(p.read_text(encoding='utf-8'))
+                if not isinstance(old, dict) or set(old) != {'peers','protectedDirs'}:
+                    raise ValueError('Refusing to replace unrelated file')
+            atomic_replace(p, expected, 0o600)
+        elif p.is_symlink() or p.read_bytes() != expected:
+            raise ValueError('Test manifest mismatch: ' + ident)
+        print('VERIFIED:', p)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    sp = parser.add_subparsers(dest='action', required=True)
+    create = sp.add_parser('create')
+    create.add_argument('--javascript', action='store_true')
+    create.add_argument('name')
+    create.add_argument('url')
+    token = sp.add_parser('token')
+    token.add_argument('--javascript', action='store_true')
+    token.add_argument('name')
+    token.add_argument('url')
+    register = sp.add_parser('register')
+    register.add_argument('token')
+    remove = sp.add_parser('remove')
+    remove.add_argument('id')
+    for cmd in ('list', 'prepare-tests', 'status-tests', 'init-key', '_prepare-owner', 'upgrade-installed', 'cleanup-generated'):
+        sp.add_parser(cmd)
+    for cmd in ('_clear-owner','_erase-owner','_migrate-owner','_check-owner'):
+        sp.add_parser(cmd).add_argument('id')
+    args = parser.parse_args()
+    reg = Registry()
+    if args.action == 'init-key':
+        init_key()
+        return
+    if args.action in ('upgrade-installed','cleanup-generated'):
+        if os.geteuid()!=0: raise ValueError('Root package transaction required')
+        with locked_registry(reg,maintenance=True):
+            if args.action=='cleanup-generated': cleanup_generated(reg)
+            else:
+                flag=reg.reg/UNINSTALL_FILE
+                if os.path.lexists(flag):
+                    validate_marker(flag,UNINSTALL_CONTENT,reg.root)
+                    flag.unlink()
+                skipped=upgrade_installed(reg)
+                if skipped: print('Some apps were running; close them and use Repair and refresh.')
+        return
+    if args.action == '_check-owner':
+        drop_to_owner()
+        check_owner_session(Path.home(),args.id)
+        return
+    if args.action == '_prepare-owner':
+        prepare_as_owner()
+        return
+    if args.action == '_migrate-owner':
+        migrate_as_owner(args.id)
+        return
+    if args.action in ('_clear-owner','_erase-owner'):
+        erase_as_owner(args.id,args.action=='_erase-owner')
+        return
+    if args.action in ('create', 'register', 'remove'):
+        if os.geteuid() != 0:
+            raise ValueError('Explicit administrator approval required: devel-su /usr/bin/webnestctl ...')
+        # Directory FD lock; no arbitrary user paths or elevated home operations.
+        with locked_registry(reg):
+            if args.action in ('create', 'register'):
+                req = parse_token(args.token) if args.action == 'register' else dict(name=args.name, url=args.url, javascript=args.javascript)
+                row = reg.create(**req, before_publish=run_owner_worker)
+                print('Registered:', row['name'], row['id'])
+            else:
+                remove_registered(reg,args.id)
+                print('Removed launcher; private data retained:', args.id)
+    elif args.action == 'token':
+        print(make_token(args.name, args.url, args.javascript))
+    elif args.action == 'list':
+        for row in reg.records():
+            print(row['id'], row['name'], row['url'], 'JS=' + str(row['javascript']))
+    else:
+        if os.geteuid() == 0:
+            raise ValueError('Run fixture commands as defaultuser, not root')
+        prepare_tests(reg, args.action)
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        print('WebNest:', exc, file=sys.stderr)
+        sys.exit(1)
