@@ -9,6 +9,7 @@ RELEASE-FILES.txt
 SECURITY.md
 START-HERE.md
 build.sh
+docs/CODE-GUIDE.md
 docs/DEPENDENCIES.md
 docs/DEVICE-TESTS.md
 docs/GITHUB-RELEASE-NOTES.md
@@ -17,6 +18,9 @@ docs/OPENREPOS-LISTING.md
 docs/OPENREPOS.md
 docs/REGISTRATION-REDESIGN.md
 docs/UPSTREAM-REQUEST.md
+docs/assets/architecture.svg
+docs/assets/lifecycle.svg
+docs/assets/silos.svg
 harbour-webnest.desktop
 harbour-webnest.pro
 icons/108x108/harbour-webnest.png

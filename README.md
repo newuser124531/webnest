@@ -1,126 +1,131 @@
-# WebNest
+<p align="center"><img src="icons/172x172/harbour-webnest.png" width="104" alt="WebNest icon"></p>
+<h1 align="center">WebNest</h1>
+<p align="center">Give a website its own place on your Sailfish phone.</p>
+<p align="center"><strong>Sailfish OS 5.2 · ARM64 · MIT · 0.3.0 RC1</strong></p>
 
-Native, independently sandboxed website applications for Sailfish OS.
+[Installation](#installation) · [Using WebNest](#using-webnest) · [Settings](#per-app-settings) · [How it works](#how-it-works) · [Security](#security-and-known-limitations) · [Development](#development)
 
-**0.3.0 RC1 — private release-preparation candidate.** MIT-licensed WebNest source.
-Target: Sailfish OS 5.2, aarch64, Jolla Phone (2026), using the community Gecko
-ESR153 embedding. The core application, native covers and file picker have been
-reported working on the original device. This release is not an audited public
-binary; see [release checklist](RELEASE-CHECKLIST.md).
+WebNest turns HTTPS websites into separate, native-feeling Sailfish applications. Each has a launcher icon, its own browser profile, individual settings and a distinct Sailjail identity. Open a publication, an interactive service such as ChatGPT, or a personal dashboard directly from the app grid, without mixing their browsing sessions.
 
-## Features
+> **Personal project / early release candidate.** I built WebNest primarily for my own use and use it myself. Feedback is welcome, but there is no commitment to active maintenance, timely security updates or support. Anyone who wants to reuse the idea or MIT-licensed code, improve it, or maintain a fork is encouraged to do so. The privileged registrar and community browser engine have unresolved security issues. This is not a security-audited product; do not rely on it for high-risk or sensitive browsing. Read [Security](SECURITY.md) and [Dependencies](docs/DEPENDENCIES.md) before installing a candidate.
 
-- Create, name, configure and remove HTTPS web apps directly in WebNest.
-- Separate Sailjail identities, processes and persistent browser profiles.
-- Website icons with generated letter fallback; compact native navigation,
-  notch avoidance, optional auto-hide and keyboard-aware viewport.
-- Per-app display-driven or custom FPS, page scale, text size and native
-  multitasking cover (private icon, page preview or minimal name/domain).
-- Start at the configured homepage after closing; retain browsing sessions.
-- Confirm external browser handoff by default, or allow other HTTPS sites
-  inside the app for cross-domain sign-in. Show the foreign hostname in native
-  chrome. This is not a network firewall; popups and cookie policy may affect login.
-- Native sharing and downloads, where supported by the device and engine.
-- Optional per-app shared directories, media index, audio, microphone and camera.
-  Grants default to off. Shared-folder grants are app-wide, not scoped to one file;
-  media-index access can reveal filenames and metadata beyond granted folders.
-  Native hardware capture/download behaviour still needs device verification.
-- File picker compatibility option for pages classified as background by Gecko.
-  Off by default; requires a shared-file grant and relaxes a browser safeguard.
-  The ordinary native picker remains available without diagnostic controls.
-- JavaScript control, third-party cookie blocking, optional all-cookie blocking
-  and tracking protection. No independent filter-list/ad-blocking engine.
+![WebNest architecture: separate application identities and profiles, with explicit shared-resource grants and a distinct administration path](docs/assets/silos.svg)
 
-Page preview may disclose page content in the app switcher and may be blank on
-some compositor/engine combinations. No account, telemetry, cloud sync,
-configuration export/import or reader-mode extraction is implemented.
+## Installation
 
-## Engine and installation
+**Initial target:** Sailfish OS 5.2 on ARM64 (`aarch64`), developed on a Jolla Phone (2026). Other devices and firmware versions have not been validated. WebNest uses the community Gecko **ESR153** embedding; the stock browser engine alone is insufficient. It does not replace the stock browser. The community engine is not bundled in the WebNest RPM.
 
-The community Gecko ESR153 embedding runs alongside the stock browser. WebNest
-requires all six runtime components through RPM dependencies; the separate
-community browser application is not needed. See [dependency guide](docs/DEPENDENCIES.md)
-for repository installation, versions, the optional complete local RPM kit
-and upstream security-update limitations. A repository containing the necessary
-packages must be enabled, or the approved RPMs supplied together. WebNest never
-silently downloads/install system packages or changes repositories.
+1. Read the [engine security warning and dependency guide](docs/DEPENDENCIES.md). Install the six compatible ESR153 runtime components from a trusted upstream source. If the upstream publisher's repository is enabled, Sailfish's normal package manager can resolve them automatically. Otherwise the six RPMs must be installed together using the manual procedure in that guide. **Harpoon alone is not a dependency repository.** Do not bypass dependency or trust checks.
+2. Install [Harpoon](https://github.com/JuhaniLehtimaeki/Harpoon/releases) for the correct Sailfish version and architecture. Its installation instructions are [here](https://github.com/JuhaniLehtimaeki/Harpoon#installing). Review any system prompt for third-party software installation.
+3. Open Harpoon, pull down **Add app**, and enter `https://github.com/newuser124531/webnest`. For a published release candidate, enable prereleases for this app and check again. Install only a release you have reviewed and trust. Draft releases will not appear.
+4. Alternatively, download the matching `harbour-webnest-…aarch64.rpm` from [GitHub Releases](https://github.com/newuser124531/webnest/releases), open the downloaded RPM and confirm the system installation. If dependencies are missing, follow the dependency guide rather than forcing installation.
+5. Open **WebNest** from the app grid. It is the manager, not the browser itself. All normal app creation and configuration take place here; no terminal commands are required for those operations.
 
-## GitHub and Harpoon
+See [the full installation guide](docs/DEPENDENCIES.md) for the six individual package names, links, versions, manual local installation and troubleshooting. [Harpoon guide](docs/HARPOON.md) covers release tracking, verification and updates. A public prerelease is not an assurance of security or maintenance; the unresolved [release gates](RELEASE-CHECKLIST.md) still apply.
 
-[Harpoon](https://github.com/JuhaniLehtimaeki/Harpoon) can track and install
-WebNest RPMs attached to GitHub Releases, without OpenRepos. See the
-[GitHub/Harpoon guide](docs/HARPOON.md) for release staging, opt-in test
-releases and the separate engine dependency prerequisite. No public binary
-has been approved; the repository can be published for source review now.
+## Using WebNest
 
-## Build and test
+![Illustrated workflow: add, configure and launch a web app, then remove it from the manager](docs/assets/lifecycle.svg)
 
-Docker on an ARM64 development computer is required for the supplied build
-script. The pinned builder is Sailfish OS 5.2.0.15; the original test device is
-5.2.0.22. The WebNest binary is built against Qt/Silica; the engine is a runtime
-requirement. The normal installer resolves missing platform/engine dependencies.
+### Add a website
 
-```sh
-python3 -m unittest discover -s tests -v
-node tests/test_external_links.js
-sh build.sh
-```
+1. Open WebNest and tap **Add web app**.
+2. Enter its **HTTPS address**, such as `https://chatgpt.com/` or `https://example.org/`. The configured start address cannot contain embedded credentials, a query string or a fragment.
+3. Enter **App name (shown in launcher)**, or leave it blank to use the hostname.
+4. Enable **Allow website JavaScript** if the site needs it. Enable **Find website icon** to discover a public site icon; disable it to use a generated letter icon without icon-discovery requests.
+5. Tap **Add app** and wait for the result. The launcher entry is generated automatically. Open it from the Sailfish app grid.
+6. For additional settings, return to WebNest and tap the app's row to expand it. Close the generated app completely before saving changes. Tap **Save settings** and, when requested, tap **Confirm settings changes**. Reopen the generated app to apply them.
 
-Transfer only the matching `harbour-webnest-0.3.0-*.aarch64.rpm` (not debuginfo
-or debugsource) to the test device and install using the normal package manager.
-Close the manager and all generated apps first. Upgrade directly, **without
-uninstalling first**. The RPM refreshes closed registrations in place, preserving
-app IDs, settings, icons and profiles. If the update is interrupted, close the
-affected app and use Repair registrations. Restart the device if an older
-registrar remains active. No need to recreate apps.
+### Sign in to websites
 
-## Architecture and security
+Interactive sites often need JavaScript, and many sign-in systems use another hostname. For example, ChatGPT may navigate to a different authentication domain.
 
-WebNest defines permissions; Sailjail enforces them. Generated applications
-are ordinary user processes with unique identities and independent Gecko
-profiles. Shared grants and Internet access can provide communication paths;
-this is not proof of complete IPC or network isolation. Startup checks fail
-closed rather than disabling the sandbox.
+- Close the generated app, expand its settings in WebNest, turn on **Allow JavaScript** and **Open other websites inside this app**, and save/confirm. Keep **Block all cookies** off when you need a login.
+- Reopen the app and sign in. Check the hostname shown in the native strip whenever you visit another site. Other HTTPS sites use the same app profile and existing app-wide permissions; this is not a restricted list of trusted identity providers.
+- After authentication, you can close the app, turn cross-domain navigation off, save and reopen it. Leave it on if legitimate subsequent sign-in/refresh flows require it. Third-party cookie restrictions or popup-based authentication may still cause problems.
 
-The on-demand root-owned D-Bus registrar maintains system launchers and fixed
-Sailjail profiles. The manager is sandboxed; generated runtimes are not granted
-registrar access. Icon decoding and fetching happen outside the registrar.
-The registrar checks the owner UID, capability and active-owner system policy;
-no fresh password prompt is required. Its capability is readable by unsandboxed
-owner processes, which may invoke the restricted management operations. This
-is a known release blocker; the working 0.2.7 authorization is deliberately
-unchanged. An OS-mediated replacement or independent review remains necessary.
-See [SECURITY.md](SECURITY.md), [PRIVACY.md](PRIVACY.md) and
-[registration redesign](docs/REGISTRATION-REDESIGN.md).
+Your login is intended to persist in this app's private browser profile, even when a full close returns the next launch to its configured homepage. WebNest does not restore the last visited page. It does not intentionally share cookies with other wrappers or the stock browser.
 
-System metadata lives under `/usr/share/webnest-registry`; each generated app
-has unique launcher/QML/runtime files. The persistent Gecko profile is under
-`~/.local/share/org.webnest/<ID>/engine-cache/org.webnest/<ID>/.mozilla`.
-Storage migration is designed to preserve prior profiles and refuse conflicts.
+### Select files, photos or downloads
 
-Removal through WebNest requests closure of the selected app before deleting
-its registration, and refuses deletion if its profile remains in use. Choose
-whether to retain or erase its private data. Final RPM uninstall attempts
-scoped cleanup and retains browsing data; automatic recovery of removed
-registrations is not implemented. Native per-app launcher-grid removal is
-not yet implemented. Do not uninstall the manager with valuable registrations
-or test destructive operations on real logins.
+A site's attachment control does not itself grant Sailfish filesystem access. In WebNest, grant only the directory that holds the intended file (for example **Photos / Pictures** for photographs, **Documents** for documents, or **Downloads** for downloaded files). Enable **Media library index** if the native picker needs indexed items; this may expose metadata beyond the selected folder. Save/confirm and relaunch. Select only a file you intend to send to that site.
 
-## Source and release
+If tapping Browse still does nothing, check JavaScript and the installed picker component. **File picker compatibility** is an opt-in workaround for Gecko's background-picker restriction; enable it only if necessary and only alongside a shared-file permission. It does not grant storage access or upload anything automatically. To test a picker without a real upload, use the [MDN file input demonstration](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/input/file) with a disposable file. Revoke unneeded grants afterwards.
 
-Use [START-HERE.md](START-HERE.md) and `tools/build_openrepos.py` to build and
-stage the candidate, record the actual RPM metadata and generate matching source.
-The resulting directory is for review and testing, not public binary upload.
+Enable **Downloads** for the app's native download actions; this grants shared Downloads and transfer-engine access. Native downloads, hardware capture and particular sites depend on the backend and still need wider device testing. Use the browser menu's **Share page link** to invoke the native share UI; it asks before sharing the full URL, potentially including private parameters.
 
-[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) ·
-[Privacy](PRIVACY.md) · [Changelog](CHANGELOG.md) ·
-[Device tests](docs/DEVICE-TESTS.md) · [OpenRepos](docs/OPENREPOS.md)
+### Remove or clear an app
 
-Source review is welcome. Public binaries require the release gates to be
-resolved, notably registrar authorization, the engine's security-update path,
-clean dependency installation and lifecycle validation. No source repository or
-OpenRepos binary has been published by this archive.
+Open WebNest, expand the app's settings, and scroll to **Data and removal**. The actions require a second confirmation tap.
 
-MIT licence; see [LICENSE](LICENSE). Gecko and its Sailfish components have
-separate upstream licenses. WebNest is independent of Jolla and wrapped sites;
-website icons and brand names remain their owners' marks.
+| Action | Result |
+| --- | --- |
+| Clear browsing data | Deletes that app's browser profile (cookies, local website storage, login); keep its launcher. Close the app first. |
+| Remove launcher only | Removes the generated registration and launcher while retaining its private data. |
+| Remove app and erase data | Removes the registration and that app's private storage. |
+
+Removal asks the selected runtime to close cooperatively and refuses if it cannot safely release its session. Other wrappers should not be closed or erased. If removal fails, close that wrapper and retry. Retained private data is **not automatically reattached** when you create a new app, since new apps receive new IDs. Shared downloads and remote website data are not erased by these actions. There is no secure-overwrite guarantee.
+
+**Native launcher-grid × removal of an individual wrapper is not implemented.** Do not uninstall the WebNest manager to delete one wrapper. Final manager RPM removal attempts to remove all generated registrations and retains private data; recovery on reinstall is not automatic. Upgrade directly rather than uninstalling first.
+
+## Per-app settings
+
+The manager provides persistent defaults. Close the selected app before saving and restart it to apply them, particularly when changing permissions.
+
+| Setting | What it does / default |
+| --- | --- |
+| App name, website icon | Rename launcher; fetch public website icon or use generated letters. |
+| Avoid display notch | Reserves device cutout space (on by default). |
+| Auto-hide navigation | Hides native navigation during scrolling; reveal via opposite scroll or floating menu (off by default). |
+| Cover mode | **Private** icon/name (default), **Page preview** (native window thumbnail, may be blank), **Minimal** name/domain. Preview may reveal sensitive page content. |
+| Max frame rate | Gecko's display-driven timing; turn off to specify 15–240 FPS. Actual FPS depends on device/engine; try 60 if a complex site lags. |
+| Page scale / Text size | Independent defaults from 50–200%, normally 100%; pinch zoom and session-only menu adjustments are also available. |
+| Open other websites inside this app | Allow cross-domain HTTPS navigation and redirects; off by default. Otherwise ask before sending external links to the system browser. |
+| Allow JavaScript | Off when creating a new app unless selected. Many modern sites require it. |
+| Block all cookies | Off by default; third-party cookie blocking is requested regardless. Blocking all cookies can prevent sign-in. |
+| Enhanced tracking protection | Request Gecko tracking protection; off by default and may break sites. No separate ad-blocking/filter-list engine. |
+| File picker compatibility | Off by default; requires a shared-file grant, relaxes the background-dialog safeguard. |
+
+### Optional device permissions
+
+These are Sailjail grants for the **entire app process**, not single-file authorization or a separate sandbox per website within one wrapper. All optional permissions are off by default. Actual effective permissions depend on the OS policy, including transitive grants.
+
+| Permission | Scope |
+| --- | --- |
+| Downloads | Read/write shared Downloads; native transfer engine and shared transfer metadata. |
+| Photos / Pictures | Read/write shared Pictures. |
+| Documents | Read/write shared Documents. |
+| Video files / Music files | Access to the corresponding shared directories. |
+| Media library index | Indexed names and metadata, potentially beyond enabled folders; not itself a file-content grant. |
+| Audio playback | OS Audio permission; may also expose recording at the OS level. |
+| Microphone / Camera | Request hardware capture access; individual web prompts and Gecko support also matter. Not fully validated on hardware. |
+
+Location, contacts and account permissions are not requested by design. Internet access is required for websites and is granted by default; it may reach local network services as well as public servers. Use the smallest set of grants that makes an app useful.
+
+### Browser controls
+
+The compact bottom bar provides back, forward, homepage, reload and menu. The menu offers auto-hide navigation, copy link (without query/fragment), mobile/desktop site request, open in system browser (confirmation), share link (confirmation) and session-only page/text adjustments. Persistent defaults live in WebNest's manager. There is no reader-mode extraction, configuration export/import or cloud synchronisation.
+
+## How it works
+
+WebNest is a C++/Qt and Sailfish Silica/QML manager and runtime, with a small Python system registrar and a shared community Gecko embedding. It creates a separate launcher and identity for each registered website. Sailjail, not WebNest's JavaScript, enforces the OS permissions. Runtime preflight checks must pass before Gecko loads.
+
+![Administration path and independent runtime startup path](docs/assets/architecture.svg)
+
+The manager reads registration metadata and sends narrowly defined requests to the on-demand root registrar. The registrar validates inputs, authorizes the caller, writes fixed system metadata and delegates private storage work to the device owner. The generated runtime is an ordinary user process; it has its own profile, no explicit registrar grant and no default shared-folder access. Multiple wrappers use the same installed engine libraries, not the same cookie jar. See the [code and architecture guide](docs/CODE-GUIDE.md) for file-by-file entry points, storage paths, trust boundaries, startup, lifecycle, settings schema, tests and contribution ideas.
+
+## Security and known limitations
+
+**Isolation is useful but not absolute.** Development tests demonstrated separation of selected synthetic files and cookies across two apps on one phone. They do not prove complete IPC, network or filesystem isolation, immunity to Gecko vulnerabilities or protection from root/unsandboxed same-user code. Shared directories, OS services and network access may allow communication. A cross-domain wrapper gives all its visited sites the same OS grants.
+
+**Privileged registrar:** the current service runs as root to create and remove system launchers and permission definitions. It accepts a fixed set of typed operations and checks owner UID, a locally generated capability and PolicyKit's active-owner policy; it does not accept arbitrary shell commands. However, the capability is readable by unsandboxed owner processes and the active-owner policy does not require fresh authentication. Such a process may invoke the permitted administrative operations, including destructive ones, without asking. This is a known release blocker, not evidence of an observed breach. A native OS-mediated replacement or independent security review is needed.
+
+**Browser dependency:** the community port's newest verified ARM64 package listing was 153.2.0 on 30 November 2026, while Mozilla released 153.8.0 with further fixes on 24 November. A current patched Sailfish build or documented backports and a maintenance path have not been verified. The RPM's version floor means compatible, not safe. Do not confuse a personal project or prerelease label with a security guarantee.
+
+**Privacy:** no WebNest account, cloud service or intentional telemetry endpoint is implemented. Sites, OS services and the engine have their own behavior; icon discovery contacts the website; metadata is locally readable outside the sandbox; profiles are not an encrypted vault. See [Privacy](PRIVACY.md), [Security](SECURITY.md) and [release checklist](RELEASE-CHECKLIST.md). Use disposable test data, not valuable accounts, when evaluating this candidate.
+
+## Development
+
+Start with [Code guide](docs/CODE-GUIDE.md), [Contributing](CONTRIBUTING.md), [Device tests](docs/DEVICE-TESTS.md) and [build/release instructions](START-HERE.md). The project uses an ARM64 Sailfish Docker builder, pinned in `build.sh`. Python registry/authorization/release tests and JavaScript navigation tests run locally; actual Qt/Silica/Gecko integration needs a Sailfish device. For a bug report, include OS version, architecture, WebNest/engine versions and a sanitized reproduction. Do not post credentials, cookies, capabilities or personal logs. See the [security reporting guidance](SECURITY.md).
+
+Source is MIT licensed ([LICENSE](LICENSE)); contributions and forks are welcome. Thanks to the Sailfish/Sailjail, Silica/Qt, Mozilla, community Gecko port ([aviarus / smatkovi](https://github.com/smatkovi/gecko-dev)) and [Harpoon](https://github.com/JuhaniLehtimaeki/Harpoon) developers. Their software and any website names/icons retain their own licenses and marks. WebNest is an independent project, not endorsed by Jolla or any wrapped site.

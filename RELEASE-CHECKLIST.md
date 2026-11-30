@@ -32,8 +32,8 @@ is still blocked; this is not a security audit or a signed release.
   See docs/DEPENDENCIES.md. A current engine binary is not included here.
 - **Dependencies:** obtain a reviewed, compatible six-RPM set; confirm all
   transitive OS dependencies resolve through the normal installer on a clean
-  supported phone. Test installation from the intended OpenRepos repository
-  and from the local kit. No silent trust-policy changes. If mirroring RPMs,
+  supported phone. Test installation via Harpoon with an enabled trusted dependency repository
+  and from a reviewed local kit. No silent trust-policy changes. If mirroring RPMs,
   satisfy licenses, source-distribution requirements, signatures and provenance.
 - **Lifecycle:** verify selected-app graceful close, clear data, remove, upgrade,
   final RPM uninstall and retained-profile recovery, including interruption and
@@ -47,28 +47,25 @@ is still blocked; this is not a security audit or a signed release.
 - **Production preflight:** synthetic marker fixtures are still generated;
   replace intrusive fixtures with appropriate release checks or explicit test
   opt-in without removing fail-closed safeguards. Validate cleanup and recovery.
-- **Distribution:** create public source repository, add an actual project URL
+- **Distribution:** maintain public source repository, verify the actual project URL
   and private reporting contact, tag the matching source, build the ARM64 RPM,
   verify package contents and checksums, recruit independent testers. No other
   personally owned device is required. Use a disposable test setup, not a
   factory reset or real profile destruction. Provide accurate screenshots and
   disclose engine, root service, permission scope and supported firmware.
 
-See docs/DEVICE-TESTS.md, docs/OPENREPOS.md and SECURITY.md. OpenRepos/Storeman
-is distinct from official Jolla Store/Harbour; do not claim Harbour approval.
+See docs/DEVICE-TESTS.md, docs/HARPOON.md, docs/DEPENDENCIES.md and SECURITY.md. Do not claim official Jolla Store/Harbour approval.
 
 ## RC1 packaging additions
 
 - Actual project URL is supplied at staging; no invented repository identity.
 - Candidate build creates one architecture-specific application RPM, matching
   source ZIP, SHA-256 manifest, RPM metadata and private-review notice.
-- OpenRepos homepage reported read-only mode on 30 November 2026. Verify
-  uploader availability and live dependency configuration before posting.
 - The release candidate retains the private compatibility floor and current
   registrar. A final public release must update and test the approved engine
   requirement, document its provenance, and resolve all gates above.
 
-## GitHub / Harpoon alternative
+## GitHub / Harpoon distribution
 
 - Stage one application RPM and matching source; see docs/HARPOON.md.
 - Use a draft while gates are open, and opt-in prerelease status for approved

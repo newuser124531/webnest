@@ -1,115 +1,38 @@
-# WebNest 0.3.0 RC1: release kit
+# Build and release WebNest via GitHub / Harpoon
 
-**Source-review and private device testing only.** This archive is not a built
-RPM and is not an approved public binary. The browser runtime and registrar
-are unchanged from 0.2.10 apart from the displayed manager version.
+For ordinary installation use [README](README.md) and [installation/dependencies](docs/DEPENDENCIES.md). This is a maintainer workflow. The release candidate is not security-cleared for general binary distribution; read [release checklist](RELEASE-CHECKLIST.md) first.
 
-## 1. Create a source repository
+## 1. Set up a source repository
 
-Create an empty GitHub repository called `webnest` (no generated README, license,
-or .gitignore; these are supplied). It can be private during preparation or public
-for source review. Enable private vulnerability reporting in its Security settings
-and set up your maintainer contact before publishing binaries.
+Use a clean clone of the project's GitHub repository, or an empty repository for a new fork. Review Git author/committer/tagger identities before publishing; Git metadata is public and may expose a personal email even when using a pseudonymous account. Use your chosen GitHub account's noreply email if appropriate. Never commit profiles, logs, credentials or registrar capabilities.
 
-## 2. Build on the ARM64 Mac
+## 2. Build on an ARM64 Mac or Linux host
 
-Open Docker Desktop. Have Python 3 installed; Node.js is optional for local
-JavaScript tests (the staging script records a skipped check if absent). From
-this extracted directory, replace the URL with your real repository URL:
+Start Docker Desktop (or Docker Engine). Install Python 3 and Node.js for tests. From the repository root:
 
 ```sh
-python3 tools/build_openrepos.py --project-url https://github.com/YOUR-ACCOUNT/webnest --output ../WebNest-0.3.0-rc1-review
+python3 tools/build_openrepos.py --project-url https://github.com/newuser124531/webnest --output ../WebNest-0.3.0-rc1-review
 ```
 
-The script uses the existing pinned Sailfish builder, runs Python tests, stages
-only the allowlisted project files in a new directory, checks the actual RPM
-header, dependencies and files, and produces a matching source ZIP. It refuses
-an existing output directory or an ambiguous RPM selection. Nothing is uploaded,
-installed or signed. If Node is not installed, run the JavaScript tests separately
-before final release. A real Sailfish QML runtime test is still required.
+For a fork substitute its HTTPS project URL. The historical script filename is retained to avoid breaking tooling; the script does not connect to a distribution site. It runs tests, stages the allowlisted files, builds with the pinned Sailfish image and verifies RPM metadata/dependencies. The output must be a new directory. Use a different output directory for repeat builds. Node tests are skipped if unavailable; run them separately before release. Sailfish QML runtime validation and device tests remain separate.
 
-The review directory contains the one application RPM, source ZIP, listing,
-icon, RPM metadata reports, SHA256SUMS, and the security/release checklist.
-Do not upload debug RPMs. Verify the checksum on macOS using:
+On macOS, if fixture tests reject paths through `/var`, ensure the fixture root is canonical (`self.root = Path(self.tmp.name).resolve()` in `tests/test_registry.py`). Do not disable runtime symlink checks.
+
+## 3. Check and stage the release
 
 ```sh
 cd ../WebNest-0.3.0-rc1-review
 shasum -a 256 -c SHA256SUMS
 ```
 
-## 3. Publish matching source for review
+The output contains one application RPM, matching source ZIP, metadata reports, checksum manifest, icon, GitHub release notes and release/security documentation. Do not upload debuginfo or debugsource. Source and binary should match; if the source is already tagged, do not change that tag to point at a different build. For documentation-only changes on the default branch, leave the existing release tag and binary unchanged; edit the release description separately. If rebuilding with changed source, create a new release tag and increase the RPM version/release appropriately.
 
-Extract the newly staged `webnest-0.3.0-rc1-source.zip` into a separate empty
-working directory. From the extracted source directory, initialize Git and push
-it to the empty repository (substitute your actual GitHub URL):
+## 4. Validate on device and resolve release gates
 
-```sh
-git init -b main
-git add .
-git status --short
-git commit -m 'WebNest 0.3.0 RC1 source for review'
-git tag -a v0.3.0-rc1 -m 'Private binary test / public source review'
-git remote add origin https://github.com/YOUR-ACCOUNT/webnest.git
-git push -u origin main
-git push origin v0.3.0-rc1
-```
+Follow [Device tests](docs/DEVICE-TESTS.md) and [Release checklist](RELEASE-CHECKLIST.md). Do not test final uninstall on a phone with valuable registrations. Verify private-data retention, scoped removal, trusted engine updates, and dependency installation on a disposable stock-only device. The root registrar authorization compromise remains unresolved. No security review or clean dependency transaction is implied by passing local tests.
 
-Review `git status` before committing. Do not commit built RPMs, personal data,
-profiles, logs, credentials or private keys. The staged spec contains the actual
-project URL used in the RPM. The tag marks a candidate, not a public stable release.
+## 5. GitHub Releases and Harpoon
 
-## 4. Resolve public-release gates
+Use the [Harpoon guide](docs/HARPOON.md). The public source repository can be used for review; the candidate binary remains an opt-in testing artifact and is not approved as a stable release. A published prerelease is publicly downloadable. Attach only the intended application RPM to a suitable release; do not attach unrelated engine RPMs to the same release expecting Harpoon to resolve dependencies. Keep the RPM and source tag immutable. For users, the upstream dependency source must already be enabled or the matched RPMs installed.
 
-- Registrar: independent security review/hardening or an OS-mediated replacement;
-  the non-interactive active-owner capability is still readable by unsandboxed
-  owner code. Do not claim an audited or safe privileged service.
-- Engine: coordinate with aviarus/smatkovi on the current patched ESR153 build,
-  all six mutually compatible runtime RPMs, provenance and future updates. See
-  docs/UPSTREAM-REQUEST.md for a draft message. The
-  existing 153.2.0 compatibility floor is for private testing. As of 2026-11-30,
-  Mozilla ESR 153.8.0 was current; a matching maintained Sailfish build was not
-  verified. Recheck at release and record backports if the version differs.
-- Dependencies: agree a trusted distribution route, validate a stock-only clean
-  test device with automatic dependency resolution, and avoid silent repository
-  or trust-policy changes. Do not remove your working engine just to test.
-- Run the remaining device and lifecycle tests in docs/DEVICE-TESTS.md and
-  RELEASE-CHECKLIST.md; request a volunteer with a clean installation. Native
-  launcher-grid removal is still missing; disclose it if deferred. No factory reset.
-
-## 5. GitHub Releases / Harpoon (preferred alternative)
-
-See [docs/HARPOON.md](docs/HARPOON.md). The staged output includes release
-notes for GitHub. Prepare a draft release with the matching source tag and
-one application RPM. Harpoon reads published GitHub releases; enabling
-prereleases in its app settings allows opt-in candidate tracking. Publication
-must wait for the security and dependency gates above. The engine repository
-prerequisite still applies.
-
-## 6. OpenRepos (after clearance)
-
-The homepage reported read-only mode on 2026-11-30; confirm uploads are enabled.
-Create a publisher account. According to OpenRepos' contributor guide, the first
-architecture-specific package upload creates the publisher repository. Use
-`docs/OPENREPOS-LISTING.md`, the app icon, real screenshots, MIT license and the
-source URL. The candidate review package is not the final upload. Once the gates
-are resolved, update the engine floor to the approved release, update the RPM
-release from 0.1 to 1, update version/changelog/build tooling and rebuild/retest
-from the reviewed source. Tag final `v0.3.0` separately.
-
-OpenRepos has historically documented selecting dependencies from other publishers;
-check the live UI or ask an administrator if that facility is available. If it
-is, select all six engine components from the trusted upstream repository and
-validate transitive dependency resolution and updates from a stock-only device.
-If not, explicitly require the upstream repository to be enabled first, or
-arrange a licensed, maintained mirror with the upstream maintainer. Do not
-reupload old engine RPMs or imply automatic fetching with no enabled source.
-
-References:
-- https://openrepos.net/content/basil/about-openrepos
-- https://openrepos.net/content/basil/openrepos-read-only-mode
-- https://openrepos.net/comment/11293 (historical dependency selection documentation)
-- https://openrepos.net/content/aviarus/sailfish-browser-next153
-- https://www.mozilla.org/en-US/security/known-vulnerabilities/firefox-esr/
-
-See docs/DEPENDENCIES.md for the local optional engine kit builder. No verified
-third-party engine binaries or signed release RPMs are included in this archive.
+See [Code guide](docs/CODE-GUIDE.md) for implementation details and [Contributing](CONTRIBUTING.md) for proposed changes.

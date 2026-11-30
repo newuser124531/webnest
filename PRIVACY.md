@@ -1,4 +1,4 @@
-# Privacy notice - development preview
+# Privacy notice — WebNest 0.3.0 RC1
 
 WebNest is a local website-app manager. Its source implements no WebNest account,
 analytics, telemetry endpoint, cloud storage, sync or sale of personal data.
@@ -64,13 +64,13 @@ Clear browsing data removes the selected app's browser profile and signs it
 out. Remove app and erase data also removes that app's private storage;
 remove launcher only retains it. Files already downloaded to shared folders,
 shared transfer records, and data already disclosed to websites or other apps
-are not guaranteed to be deleted. Removal requests cooperative closure and refuses to delete an active profile. Clearing browsing data still requires the app to be closed. Final RPM removal in 0.2.4 attempts to remove registered system files and retains private user data. This path is not yet tested on-device; retained IDs are not automatically restored by reinstalling. No guarantee of secure overwriting
+are not guaranteed to be deleted. Removal requests cooperative closure and refuses to delete an active profile. Clearing browsing data still requires the app to be closed. Final RPM removal attempts to remove registered system files and retains private user data. This path is not yet tested on-device; retained IDs are not automatically restored by reinstalling. No guarantee of secure overwriting
 of storage blocks, snapshots or external backups is made.
 
 Privacy controls and permission behavior are subject to on-device verification;
 see SECURITY.md for current limits and unresolved issues.
 
-## Administration authorization (0.2.7 private preview)
+## Administration authorization (0.3.0 RC1)
 
 The active-owner policy does not require a new password prompt for management changes. Unsandboxed software running as the device owner may be able to invoke the registrar's fixed operations; do not assume the capability is secret. WebNest's generated browser processes retain their separate Sailjail restrictions. See SECURITY.md for the release-blocking limitation.
 

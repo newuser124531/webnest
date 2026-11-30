@@ -1,6 +1,6 @@
 # Security model and review status
 
-WebNest 0.2.7 is a private recovery preview, not a security-audited product. Do not distribute the binary publicly.
+WebNest 0.3.0 RC1 is a personal-use release candidate, not a security-audited product. Its registrar uses the authorization model restored in 0.2.7. Public binary distribution remains blocked pending review. Do not rely on this build for sensitive or high-risk browsing. Active maintenance and security updates are not guaranteed.
 
 ## Intended boundary
 
@@ -31,8 +31,7 @@ The actual OS permission definitions, including transitive grants (e.g. Audio
 and Microphone), must be reviewed on the supported firmware. Shared directory
 access is read/write, not limited to one picked file. Permission grants affect
 all sites/code in that app. Closing and relaunching is required for revocation;
-revocation cannot undo previous access or disclosure. Camera/microphone prompts
-and downloads/file pickers require device verification. Never assume a website
+revocation cannot undo previous access or disclosure. The native file picker and covers were reported working on the original phone; wider validation, including camera/microphone prompts and downloads, remains necessary. Never assume a website
 permission prompt is equivalent to a narrowly scoped OS file permission.
 The optional MediaIndexing grant permits metadata queries to the media index
 and may reveal names and metadata outside the granted folders. It is disabled
